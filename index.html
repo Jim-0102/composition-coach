@@ -310,13 +310,13 @@ const SPECIAL_TOPICS=[
   opening:["有一天，我永遠忘不了，那就是"+A[0]+"！光是想起來，我就忍不住笑出來。",
            "每當想起"+A[0]+"，心裡就暖暖的。那一天的回憶，一直陪著我。",
            "我要寫難忘的一天，那就是"+A[0]+"。"],
-  event:["那天我們"+A[1]+"，一幕一幕都好精彩，每一步都讓人好期待！",
-         "那天，我們慢慢地"+A[1]+"。每個畫面我都記得很清楚，像照片一樣。",
+  event:["那天我們"+A[1]+"，大家玩得好開心，笑聲一直沒有停！",
+         "那天，我們慢慢地"+A[1]+"。我把每個畫面都記在心裡。",
          "那天的經過是：我們"+A[1]+"，過了充實的一天。"],
   climax:["最難忘的是，我"+A[2]+"！那一刻，我的心跳咚咚咚，眼睛捨不得眨！",
           "那一瞬間，時間好像停住了。我"+A[2]+"，原來幸福就是這麼簡單。",
           "最重要的一幕是，我"+A[2]+"，這是我最想記住的畫面。"],
-  ending:["這一天成為我最珍貴的回憶！每當想起，心裡就"+A[3]+"，好想再來一次！",
+  ending:["這一天成為我最珍貴的回憶！每當想起，心裡就"+A[3]+"！",
           "謝謝這一天給我的回憶。它會一直放在我心裡，陪我慢慢長大。",
           "這就是我難忘的一天，我會一直記得。"]})},
 {match:"校外教學",
@@ -416,9 +416,9 @@ const SPECIAL_TOPICS=[
   climax:["那一刻，我的心裡"+A[2]+"，眼眶都熱熱的。原來你的愛，一直都在我身邊！",
           "那一瞬間，時間好像停住了。我看著你，心裡想：有你真好。",
           "從那件事，我知道你真的很疼我。"],
-  ending:["謝謝你，"+A[0]+"！"+A[3]+"，這是我最想對你說的話！",
-          "謝謝你，"+A[0]+"。"+A[3]+"，願你每天都健康快樂。",
-          "謝謝"+A[0]+"，"+A[3]+"。"]})}
+  ending:["謝謝你，"+A[0]+"！"+A[3]+"這是我最想對你說的話！",
+          "謝謝你，"+A[0]+"。"+A[3]+"願你每天都健康快樂。",
+          "謝謝"+A[0]+"。"+A[3]]})}
 ];
 function specialFor(e){
   if(!e||isFirstTime(e))return null;
@@ -458,7 +458,8 @@ const CHECKS=[
  "開頭和結尾有互相呼應",
  "讀出聲來檢查一次，有沒有不通順的地方",
  "錯字檢查：慢慢看一遍每個字",
- "段落順序讀起來順嗎？可以請老師家長陪你看一遍"
+ "段落順序讀起來順嗎？可以請老師家長陪你看一遍",
+ "選的事情真的都發生在同一天嗎？可以請老師家長陪你想一想"
 ];
 const GRADE={mid:{name:"中年級（三、四年級）",target:250,range:"200–300 字"},
              high:{name:"高年級（五、六年級）",target:500,range:"400–600 字"}};
@@ -633,22 +634,26 @@ function cleanAns(x){return String(x||"").trim().replace(/[。！？!?]+$/,"");}
 function uniqList(x){const seen=new Set(),out=[];String(x||"").split("、").map(v=>cleanAns(v)).filter(Boolean).forEach(v=>{if(!seen.has(v)){seen.add(v);out.push(v);}});return out;}
 function joinList(a){return a.length>1?a.slice(0,-1).join("、")+"和"+a[a.length-1]:(a[0]||"");}
 
-const MID_SENT={opening:"想到這裡，我的心就跳得好快。",
- event:"一幕一幕，都像照片一樣留在腦海裡。",
- climax:"那種感覺，到現在還留在我的心裡。",
- ending:"故事說到這裡，我的心裡滿滿的。"};
-function finishVersions(TPL,extra,highExtra,round,high,k){
+/* 素材一致性：第一段定稿時把引導答案快照鎖定（genAnswers），
+   之後各段生成都用同一組素材，主角/收信人/地點/書名全篇不換人。
+   想換素材要用「換素材重新想」清除已定稿段落後重選。 */
+function ansOf(e){return (e&&Array.isArray(e.genAnswers))?e.genAnswers:e.answers;}
+function lockMaterials(e){if(e&&!Array.isArray(e.genAnswers))e.genAnswers=(e.answers||[]).slice();}
+/* 補句依分類/題目專屬（mid 由各生成器傳入），不再共用跨題填充句 */
+function finishVersions(TPL,extra,highExtra,round,high,k,mid,seed){
+  const off=seed?[...String(seed)].reduce((n,c)=>n+c.charCodeAt(0),0)%3:0;
   return TPL[k].map((st,i)=>{
-    let text=st[1+(round%2)]+MID_SENT[k];
-    text+=(high?highExtra[k]:extra[k])[(i+round)%3];
+    let text=st[1+((round+off)%2)];
+    if(mid&&mid[k])text+=mid[k][(i+round+off)%mid[k].length];
+    text+=(high?highExtra[k]:extra[k])[(i+round+off)%3];
     return {style:st[0],text:text};
   });
 }
 function genReading(e,k){
-  const type=joinList(uniqList(e.answers[0]))||"一本有趣的書";
-  const hero=joinList(uniqList(e.answers[1]))||"書裡的主角";
-  const scene=joinList(uniqList(e.answers[2]))||"最打動我的那一幕";
-  const lesson=joinList(uniqList(e.answers[3]))||"勇敢面對困難";
+  const type=joinList(uniqList(ansOf(e)[0]))||"一本有趣的書";
+  const hero=joinList(uniqList(ansOf(e)[1]))||"書裡的主角";
+  const scene=joinList(uniqList(ansOf(e)[2]))||"最打動我的那一幕";
+  const lesson=joinList(uniqList(ansOf(e)[3]))||"勇敢面對困難";
   const high=S.grade==="high", round=(e.genRound&&e.genRound[k])||0;
   const TPL={
    opening:[
@@ -702,14 +707,19 @@ function genReading(e,k){
    event:["那一幕像電影一樣，在我腦海裡一遍遍重播。","情節像潮水一樣，把我的心推得高高的。","讀到這裡，連呼吸都跟著故事變快了。"],
    climax:["道理像一顆種子，悄悄種進了我的心裡。","書中的話，像小小的燈，照亮我前面的路。","我把自己放進故事裡，才懂了主角的心情。"],
    ending:["好的書讀完，心裡會留下一點光。","我想把這份感動，分享給身邊的人。","願每個讀這本書的人，都能帶走一點力量。"]};
-  return finishVersions(TPL,extra,highExtra,round,high,k);
+    const mid={opening:["書裡的世界，一頁比一頁精彩。","我把書籤夾好，捨不得一次讀完。","這本書的封面，就讓人想翻開。"],
+   event:["我讀得入迷，連時間都忘了。","那一頁的字，我看了又看。","故事在這裡，悄悄轉了一個彎。"],
+   climax:["合上書，我想了好久好久。","這句話，我想抄在筆記本裡。","讀到這裡，我點了點頭。"],
+   ending:["好書就像好朋友，值得慢慢品嚐。","我把書放回書架，心裡還想著它。","這本書，我會再讀第二遍。"]};
+  return finishVersions(TPL,extra,highExtra,round,high,k,mid,e.title);
+
 }
 function genScenery(e,k){
-  const place=joinList(uniqList(e.answers[0]))||"我最喜歡的地方";
-  const season=joinList(uniqList(e.answers[1]))||"一個晴朗的日子";
-  const senses=uniqList(e.answers[2]);
+  const place=joinList(uniqList(ansOf(e)[0]))||"我最喜歡的地方";
+  const season=joinList(uniqList(ansOf(e)[1]))||"一個晴朗的日子";
+  const senses=uniqList(ansOf(e)[2]);
   const sense=senses.length?joinList(senses):"微風和陽光";
-  const mood=joinList(uniqList(e.answers[3]))||"心裡暖暖的";
+  const mood=joinList(uniqList(ansOf(e)[3]))||"心裡暖暖的";
   const placeSeason=place.includes("的")?place+"在"+season:season+"的"+place;
   const high=S.grade==="high", round=(e.genRound&&e.genRound[k])||0;
   const TPL={
@@ -764,13 +774,18 @@ function genScenery(e,k){
    event:["聲音、氣味和光影，像三條小河匯在一起。","細節像星星一樣，越看越多、越看越亮。","我把耳朵貼近風，聽它說風景的故事。"],
    climax:["光影在地面上流動，像時間寫下的字。","風景的變化，像一首慢慢唱的歌。","這一刻，世界好像放慢了腳步。"],
    ending:["美景會留在心裡，陪我走很遠的路。","願我一直保有發現美的眼睛。","這片風景，是大自然送我的禮物。"]};
-  return finishVersions(TPL,extra,highExtra,round,high,k);
+    const mid={opening:["站在那裡，連呼吸都變輕了。","這片風景，我怎麼看都看不膩。","遠遠望去，心就先安靜下來。"],
+   event:["我放慢腳步，仔細欣賞每個角落。","風輕輕吹過，帶來淡淡的香氣。","陽光落在地上，閃閃發亮。"],
+   climax:["光線慢慢改變，風景也換了表情。","人們的笑聲，讓這裡更有生命力。","這一刻的景色，和剛才又不一樣了。"],
+   ending:["離開前，我又回頭看了一眼。","這片風景，我想介紹給家人。","下次來，我還要站在同一個地方看。"]};
+  return finishVersions(TPL,extra,highExtra,round,high,k,mid,e.title);
+
 }
 function genFantasy(e,k){
-  const hero=joinList(uniqList(e.answers[0]))||"勇敢的我";
-  const power=joinList(uniqList(e.answers[1]))||"一點小小的魔法";
-  const adv=joinList(uniqList(e.answers[2]))||"一場奇妙的冒險";
-  const end=joinList(uniqList(e.answers[3]))||"回到溫暖的家";
+  const hero=joinList(uniqList(ansOf(e)[0]))||"勇敢的我";
+  const power=joinList(uniqList(ansOf(e)[1]))||"一點小小的魔法";
+  const adv=joinList(uniqList(ansOf(e)[2]))||"一場奇妙的冒險";
+  const end=joinList(uniqList(ansOf(e)[3]))||"回到溫暖的家";
   const high=S.grade==="high", round=(e.genRound&&e.genRound[k])||0;
   const TPL={
    opening:[
@@ -817,22 +832,27 @@ function genFantasy(e,k){
   const extra={
    opening:["你準備好一起出發了嗎？","這個故事，只會發生在想像裡。","光是想一想，就讓人好興奮。"],
    event:["每一步，都有新的驚喜。","我一邊想像，一邊忍不住笑出來。","冒險就這樣一點一點展開。"],
-   climax:["那一幕，我到現在還忘不了。","我的心跳，到現在想起來還會加速。","這是我最想分享的一段。"],
+   climax:["連星星都屏住了呼吸，等著看結果。","魔法光芒照亮了整個夜空。","這一刻，冒險來到了最高點。"],
    ending:["希望有一天，夢想真的會實現。","這個秘密，我只告訴你喔。","下次，我還要想像新的冒險。"]};
   const highExtra={
    opening:["想像像一扇門，推開就是另一個世界。","星光落在肩上，故事就這樣開始了。","現實之外，還藏著一個閃亮的宇宙。"],
    event:["雲朵像棉花糖，輕輕托著旅人的腳步。","每一步都踩在夢的邊緣，輕輕的、亮亮的。","風裡有魔法的味道，甜甜的。"],
    climax:["那一刻，連星星都屏住了呼吸。","光芒像潮水一樣，淹沒了所有害怕。","勇氣在心裡開花，開得好亮好亮。"],
    ending:["夢醒了，心裡卻留下了一點星光。","想像的翅膀，會帶我飛得更遠。","這段旅程，會在夢裡繼續。"]};
-  return finishVersions(TPL,extra,highExtra,round,high,k);
+    const mid={opening:["想像的世界，什麼都有可能。","星星眨著眼睛，好像在說：出發吧！","這趟冒險，從一個小小的願望開始。"],
+   event:["路上遇到的朋友，都來幫忙。","魔法發出亮光，指引前進的方向。","每走一步，世界就多一點驚奇。"],
+   climax:["所有人的心，都提到了喉嚨口。","光芒越來越亮，答案就在眼前。","勇氣在這一刻，變得比害怕更大。"],
+   ending:["夢醒了，笑容還留在臉上。","這個秘密，會一直藏在我心裡。","想像的旅程，還沒有真正結束。"]};
+  return finishVersions(TPL,extra,highExtra,round,high,k,mid,e.title);
+
 }
 function genFirstTime(e,k){
-  const acts=uniqList(e.answers[0]);
+  const acts=uniqList(ansOf(e)[0]);
   const act=joinList(acts)||"自己做一件事";
   const firstPhrase=acts.length?acts.map(a=>a.startsWith("自己")?"第一次"+a:"第一次自己"+a).join("、"):"第一次自己做一件事";
-  const trouble=joinList(uniqList(e.answers[1]))||"手忙腳亂";
-  const result=joinList(uniqList(e.answers[2]))||"終於完成了";
-  const learned=joinList(uniqList(e.answers[3]))||"原來我做得到";
+  const trouble=joinList(uniqList(ansOf(e)[1]))||"手忙腳亂";
+  const result=joinList(uniqList(ansOf(e)[2]))||"終於完成了";
+  const learned=joinList(uniqList(ansOf(e)[3]))||"原來我做得到";
   const high=S.grade==="high", round=(e.genRound&&e.genRound[k])||0;
   const TPL={
    opening:[
@@ -878,37 +898,120 @@ function genFirstTime(e,k){
   };
   const extra={
    opening:["你準備好聽我的大挑戰了嗎？","這是我一直想分享的故事。","接下來，就讓我從頭說起。"],
-   event:["每一步，我都記得清清楚楚。","那種緊張的感覺，到現在還在。","我一邊做，一邊在心裡幫自己加油。"],
-   climax:["那一幕，我到現在還忘不了。","我的心跳，到現在想起來還會加速。","這是我最想分享的一段。"],
-   ending:["我把這一幕記在心裡。","那種感覺，我到現在還記得。","希望下次，我能自己做更多事。"]};
+   event:["我把每個步驟，都小心記在心裡。","那種緊張的感覺，到現在還在。","我一邊做，一邊在心裡幫自己加油。"],
+   climax:["成功的那一刻，我忍不住跳了起來。","我看著自己的成果，笑得好開心。","原來我真的做得到！"],
+   ending:["這是我第一次靠自己完成的事。","我把這份勇氣，收進心裡。","希望下次，我能自己做更多事。"]};
   const highExtra={
    opening:["那畫面就像一幅會動的圖畫，顏色鮮明得讓人移不開眼睛。","回憶像一本翻不完的相簿，每一頁都有故事。","光是想起開頭，心裡就先暖了起來。"],
    event:["每一步都像踩在柔軟的雲上，輕輕的、暖暖的。","困難像小小的山丘，翻過去就是新的風景。","我把緊張藏進口袋，一步一步往前走。"],
    climax:["那一刻，時間彷彿被按下了暫停鍵。","心裡的感動像潮水一樣，一波一波湧上來。","這一幕像夜空中最亮的星星，閃閃發光。"],
    ending:["這份感覺像小小的種子，悄悄在心裡發了芽。","回憶會像星星一樣，一直在心裡閃亮。","帶著這份勇氣，我想繼續往前走。"]};
-  return finishVersions(TPL,extra,highExtra,round,high,k);
+    const mid={opening:["以前我總是站在旁邊看，這次換我上場。","我深吸一口氣，告訴自己：試試看。","心裡有點怕，又有點興奮。"],
+   event:["我小心翼翼，一步一步慢慢來。","手有點抖，但我沒有停下來。","遇到困難，我先停下來想一想。"],
+   climax:["成敗就在這一刻，我屏住了呼吸。","差一點點，我告訴自己再堅持一下。","眼睛緊緊盯著，不敢分心。"],
+   ending:["原來自己做到的感覺，這麼棒。","下次，我想挑戰更難一點的事。","這次經驗，讓我更相信自己。"]};
+  return finishVersions(TPL,extra,highExtra,round,high,k,mid,e.title);
+
 }
+
+/* 專屬題目補句：每題自己的 mid（段中）與 extra（段末），不跨題共用填充句 */
+const SPECIAL_MID={
+ "我最喜歡的人":A=>({opening:["只要想到"+A[0]+"，我就忍不住微笑。","他是我心裡很重要的人。","這份喜歡，我想慢慢說給你聽。"],
+  event:["那件事，我記得特別清楚。","他的溫柔，藏在小小的動作裡。","每次想起來，心裡都甜甜的。"],
+  climax:["那一刻，我覺得自己好幸福。","我的心裡，裝滿了感謝。","這份疼愛，我會一直記得。"],
+  ending:["希望他每天都開開心心。","我也要把這份愛，分享給別人。","有他在身邊，真好。"]}),
+ "我的好朋友":A=>({opening:["跟他在一起，時間總是過得特別快。","他是我最想分享快樂的人。","我們的友情，從小小的事開始。"],
+  event:["那天我們笑得好大聲。","一起做的事，件件都開心。","有朋友陪著，再平凡的事也好玩。"],
+  climax:["那一刻，我知道他真的懂我。","朋友的陪伴，比禮物還珍貴。","我的心裡，暖得像曬了太陽。"],
+  ending:["希望我們一直這麼要好。","下次還要一起去玩。","好朋友，就是要互相照顧。"]}),
+ "我的老師":A=>({opening:["老師的教室，總是充滿笑聲。","我喜歡聽老師講話。","老師是我學習路上的領路人。"],
+  event:["那堂課，我學得特別認真。","老師的話，我一句一句記下來。","同學們也都聽得入迷。"],
+  climax:["那一刻，我忽然開竅了。","老師的鼓勵，給了我勇氣。","我心裡暗暗決定要更努力。"],
+  ending:["我會把老師教的，用在每一天。","希望老師每天都笑咪咪。","長大後，我也想幫助別人。"]}),
+ "難忘的一天":A=>({opening:["那一天的陽光，我還記得。","出門前，我就興奮得睡不著。","這一天，從一開始就很特別。"],
+  event:["我們玩得忘了時間。","笑聲一直沒有停過。","每個活動都讓人好期待。"],
+  climax:["那一刻，大家都歡呼起來。","我的眼睛，捨不得離開那一幕。","心跳得好快，開心得不得了。"],
+  ending:["這一天，我會記得很久很久。","希望還能再有這樣的一天。","回憶裝在心裡，閃閃發亮。"]}),
+ "校外教學":A=>({opening:["書包裡裝滿了期待。","一路上，大家都好興奮。","這是我們等了好久的一天。"],
+  event:["老師的講解，讓我學到新知識。","我睜大眼睛，不想錯過任何東西。","原來課本外，還有這麼多學問。"],
+  climax:["那一幕，全班都笑成一團。","我第一次親眼看到，驚訝極了。","同學們圍在一起，分享發現。"],
+  ending:["這次校外教學，收穫滿滿。","希望下次還能一起出發。","學到的事，我要說給家人聽。"]}),
+ "失敗":A=>({opening:["說出失敗，需要一點勇氣。","那件事，我一直放在心裡。","失敗的滋味，我到現在還記得。"],
+  event:["事情一步一步，變得不順利。","我越急，就越做不好。","結果和我想的，完全不一樣。"],
+  climax:["眼淚差點掉下來。","我深吸一口氣，慢慢冷靜下來。","那一刻，我決定不要放棄。"],
+  ending:["失敗教我的，比成功還多。","下次，我會準備得更好。","跌倒了，爬起來就好。"]}),
+ "最喜歡的季節":A=>({opening:[A[0]+"的空氣，聞起來都不一樣。","每到"+A[0]+"，我就特別開心。","這個季節，有我最喜歡的顏色。"],
+  event:["我一邊走，一邊感受這個季節。","聲音和味道，都很有季節的味道。","大自然在這個季節，換了新裝。"],
+  climax:["那是我最期待的時刻。","快樂的感覺，滿滿的。","時間好像也變慢了。"],
+  ending:["希望"+A[0]+"快點再來。","我要把這個季節的快樂，記在心裡。","每年"+A[0]+"，我都要好好享受。"]}),
+ "二十年後":A=>({opening:["未來的我，眼睛閃閃發亮。","想像未來的生活，心裡充滿期待。","夢想的種子，已經種下了。"],
+  event:["未來的日子，忙碌又充實。","我過著自己喜歡的生活。","身邊有重要的人陪著。"],
+  climax:["想到這裡，我握緊了拳頭。","夢想不是想想而已，要一步一步走。","現在的努力，都是未來的禮物。"],
+  ending:["我會朝著夢想，慢慢前進。","二十年後見，未來的我。","從今天起，我要更努力。"]}),
+ "謝謝你":A=>({opening:["有些話，我想了很久。","這封信，寫給最重要的你。","謝謝你，一直都在。"],
+  event:["你的付出，我都看在眼裡。","那份照顧，我一直記得。","你總是默默地，為我做很多事。"],
+  climax:["那一刻，眼眶熱熱的。","原來愛，就藏在平常的日子裡。","我的心裡，滿滿的都是感謝。"],
+  ending:["願你每天都健康快樂。","我會把這份愛，傳下去。","謝謝你，陪我長大。"]})
+};
+const SPECIAL_EXTRA={
+ "我最喜歡的人":A=>({opening:["這就是我最喜歡的人。","他的好，我說也說不完。","讓我慢慢介紹他。"],
+  event:["那份溫柔，我一直放在心裡。","想起來，嘴角就會上揚。","這件事，我記了好久。"],
+  climax:["被疼愛的感覺，真幸福。","我也要學著疼愛別人。","這份愛，陪我長大。"],
+  ending:["希望我們一直這麼親近。","我愛他，也謝謝他。","他是我心裡的太陽。"]}),
+ "我的好朋友":A=>({opening:["有他當朋友，真幸運。","我們的故事，還在繼續。","他是我最好的夥伴。"],
+  event:["那段時光，快樂又珍貴。","笑聲到現在還在耳邊。","一起玩的日子，最難忘。"],
+  climax:["有朋友在，什麼都不怕。","他的陪伴，給了我力量。","這份友情，我會珍惜。"],
+  ending:["約好了，要一起長大。","友情萬歲！","希望我們永遠是好朋友。"]}),
+ "我的老師":A=>({opening:["這就是我的老師。","上老師的課，是我最期待的事。","老師的好，大家都知道。"],
+  event:["那堂課，我到現在還記得。","老師教的，我都學起來了。","學習原來可以這麼有趣。"],
+  climax:["老師的話，給了我方向。","我決定要更認真學習。","那份感動，留在心裡。"],
+  ending:["謝謝老師，辛苦了。","我會帶著老師的教導長大。","希望老師身體健康。"]}),
+ "難忘的一天":A=>({opening:["這一天，值得我寫下來。","光是想起來，就好開心。","讓我從頭說起。"],
+  event:["那天的快樂，說也說不完。","我們玩到捨不得回家。","每個畫面都好精彩。"],
+  climax:["那一幕，成為最美的回憶。","開心的感覺，滿滿的。","我把那一刻，收進心裡。"],
+  ending:["這份快樂，我會收進心裡。","希望還能再有這樣的一天。","難忘的一天，謝謝你。"]}),
+ "校外教學":A=>({opening:["出發囉，我們來了！","這一天，大家都好期待。","校外教學，開始了。"],
+  event:["看到的、學到的，都好新鮮。","我把發現，一一記下來。","原來世界這麼大、這麼有趣。"],
+  climax:["那一幕，大家笑得好開心。","這是校外教學最有趣的時候。","我到現在還記得那個畫面。"],
+  ending:["這趟旅程，收穫滿滿。","下次校外教學，我還要參加。","謝謝老師帶我們出來學習。"]}),
+ "失敗":A=>({opening:["這次失敗，我想誠實寫下來。","失敗不可怕，可怕的是放棄。","這件事，教了我很多。"],
+  event:["我知道自己錯在哪裡了。","原因找到了，就能改進。","那時候的我，真的很慌。"],
+  climax:["擦乾眼淚，我重新開始。","我告訴自己：再試一次。","勇氣，就是跌倒後站起來。"],
+  ending:["失敗是成功的媽媽。","我會帶著教訓，繼續努力。","下一次，我一定會更好。"]}),
+ "最喜歡的季節":A=>({opening:["這就是我最喜歡的季節。",A[0]+"一到，心情就亮了。","我愛這個季節的一切。"],
+  event:["季節的樣子，美極了。","我把這些美好，都記下來。","大自然的禮物，真豐富。"],
+  climax:["那是我最快樂的時刻。","快樂的感覺，說不完。","我捨不得這個季節結束。"],
+  ending:["希望"+A[0]+"年年都來。","我會等它再來的那一天。","最喜歡的季節，下次見。"]}),
+ "二十年後":A=>({opening:["未來的我，等我來找你。","夢想的大門，已經打開。","二十年後，會是什麼樣子呢？"],
+  event:["未來的生活，充滿希望。","我過著想要的日子。","每一天都很有意義。"],
+  climax:["現在開始努力，還不晚。","夢想需要行動來完成。","我相信自己做得到。"],
+  ending:["為了未來，我從今天加油。","二十年後的我，一定會謝謝現在的我。","夢想，我來了！"]}),
+ "謝謝你":A=>({opening:["這封信，寫滿了感謝。","我想大聲說：謝謝你。","你的愛，我都收到了。"],
+  event:["你的付出，我永遠記得。","那份照顧，溫暖了我的心。","謝謝你為我做的一切。"],
+  climax:["有你陪著，我什麼都不怕。","這份愛，我會好好珍惜。","感動的眼淚，藏不住。"],
+  ending:["我愛你，謝謝你。","願幸福一直陪著你。","這份感謝，我會一直放在心裡。"]})
+};
 function genSpecial(e,k,sp){
-  const A=sp.defaults.map((d,i)=>joinList(uniqList(e.answers[i]))||d);
+  const A=sp.defaults.map((d,i)=>joinList(uniqList(ansOf(e)[i]))||d);
+  /* 感謝結尾：想說的話是完整句子，逐句成句，不用「和」硬接 */
+  if(sp.match==="謝謝你"){const say=uniqList(ansOf(e)[3]);
+    A[3]=(say.length?say:["以後換我照顧你"]).map(x=>x+"。").join("");}
+  /* 難忘感覺是子句，用「，也」連接才通順 */
+  if(sp.match==="難忘的一天"){const fe=uniqList(ansOf(e)[3]);
+    if(fe.length)A[3]=fe.join("，也");}
   const high=S.grade==="high", round=(e.genRound&&e.genRound[k])||0;
   const cores=sp.tpl(A)[k];
   const styles=["🌞 活潑版","💗 溫馨版","🍃 簡潔版"];
-  const altLead={opening:["猜猜看？","慢慢聽我說。","先說重點："],
+  let altLead={opening:["猜猜看？","慢慢聽我說。","先說重點："],
                  event:["接下來更精彩！","慢慢地，","經過是這樣的："],
                  climax:["就在這時候！","那一刻，","最重要的是："],
                  ending:["最後我想說：","謝謝這段回憶。","結論是："]};
+  if(sp.match==="謝謝你")altLead={opening:["","",""],event:["","",""],climax:["","",""],ending:["","",""]};
   const TPL={};TPL[k]=styles.map((st,i)=>[st,cores[i],altLead[k][i]+cores[i]]);
-  const extra={
-   opening:["接下來，就讓我從頭說起。","你準備好聽了嗎？","這是我一直想分享的故事。"],
-   event:["每一步，我都記得清清楚楚。","那種感覺，到現在還在。","故事就這樣一點一點展開。"],
-   climax:["那一幕，我到現在還忘不了。","我的心跳，到現在想起來還會加速。","這是我最想分享的一段。"],
-   ending:["我把這一幕記在心裡。","那種感覺，我到現在還記得。","希望下次，還能再寫下新的故事。"]};
-  const highExtra={
-   opening:["那畫面就像一幅會動的圖畫，顏色鮮明得讓人移不開眼睛。","回憶像一本翻不完的相簿，每一頁都有故事。","光是想起開頭，心裡就先暖了起來。"],
-   event:["每一步都像踩在柔軟的雲上，輕輕的、暖暖的。","笑聲像泡泡一樣，一個一個冒出來。","風輕輕吹過，好像也在旁邊靜靜地聽這個故事。"],
-   climax:["那一刻，時間彷彿被按下了暫停鍵。","心裡的感動像潮水一樣，一波一波湧上來。","這一幕像夜空中最亮的星星，閃閃發光。"],
-   ending:["這份感覺像小小的種子，悄悄在心裡發了芽。","回憶會像星星一樣，一直在心裡閃亮。","帶著這份溫暖，我想繼續往前走。"]};
-  return finishVersions(TPL,extra,highExtra,round,high,k);
+  const extra=SPECIAL_EXTRA[sp.match](A);
+  const highExtra={};["opening","event","climax","ending"].forEach(p=>{
+    highExtra[p]=extra[p].map(x=>x.replace(/。$/,"")+"，心裡像被陽光照著一樣暖。");});
+  return finishVersions(TPL,extra,highExtra,round,high,k,SPECIAL_MID[sp.match](A),e.title);
 }
 function genVersions(e,k){
   if(isFirstTime(e))return genFirstTime(e,k);
@@ -921,9 +1024,9 @@ function genVersions(e,k){
 }
 
 function genNarrative(e,k){
-  const whoList=uniqList(e.answers[0]).map(x=>x==="我自己"?"我":x);
-  const evList=uniqList(e.answers[1]);
-  const feList=uniqList(e.answers[2]);
+  const whoList=uniqList(ansOf(e)[0]).map(x=>x==="我自己"?"我":x);
+  const evList=uniqList(ansOf(e)[1]);
+  const feList=uniqList(ansOf(e)[2]);
   const W=joinList(whoList)||"我";
   const others=whoList.filter(x=>x!=="我");
   const E=joinList(evList)||"那一天發生的事";
@@ -988,8 +1091,8 @@ function genNarrative(e,k){
   };
   /* 結尾補句依段落輪換，四段不共用同一句 */
   const extra={
-   opening:["接下來，就讓我從頭說起。","你準備好聽了嗎？","這是我一直想分享的故事。"],
-   event:["每一步，我都記得清清楚楚。","那種期待的感覺，到現在還在。","故事就這樣一點一點展開。"],
+   opening:["接下來，就讓我從頭說起。","這段回憶，我想慢慢說給你聽。","這是我一直想分享的故事。"],
+   event:["每個畫面，我都記在心裡。","那種期待的感覺，到現在還在。","故事就這樣一點一點展開。"],
    climax:["那一幕，我到現在還忘不了。","我的心跳，到現在想起來還會加速。","這是我最想分享的一段。"],
    ending:["我把這一幕記在心裡。","那種感覺，我到現在還記得。","希望下次，還能再寫下新的故事。"]};
   const highExtra={
@@ -997,11 +1100,11 @@ function genNarrative(e,k){
    event:["風輕輕吹過，好像也在旁邊靜靜地聽這個故事。","每一步都像踩在柔軟的雲上，輕輕的、暖暖的。","笑聲像泡泡一樣，一個一個冒出來。"],
    climax:["那一刻，時間彷彿被按下了暫停鍵。","心裡的感動像潮水一樣，一波一波湧上來。","這一幕像夜空中最亮的星星，閃閃發光。"],
    ending:["這份感覺像小小的種子，悄悄在心裡發了芽。","回憶會像星星一樣，一直在心裡閃亮。","帶著這份溫暖，我想繼續往前走。"]};
-  return TPL[k].map((st,i)=>{
-    let text=st[1+(round%2)]+MID_SENT[k];
-    text+=(high?highExtra[k]:extra[k])[(i+round)%3];
-    return {style:st[0],text:text};
-  });
+  const mid={opening:["這件事，我想了好久才決定寫下來。","故事的主角，已經準備好了。","讓我把這段回憶，慢慢說給你聽。"],
+   event:["事情一件一件，慢慢發生。","我跟著大家，一步一步往前走。","每個畫面，都讓人印象深刻。"],
+   climax:["所有人的眼睛，都亮了起來。","那一刻，空氣好像都安靜了。","我屏住呼吸，看著這一幕。"],
+   ending:["這段時光，我會好好珍藏。","回憶裡的人，我都想說謝謝。","故事結束了，快樂還留在心裡。"]};
+  return finishVersions(TPL,extra,highExtra,round,high,k,mid,e.title);
 }
 
 /* ============ 面板：段落場景（引導流程） ============ */
@@ -1028,6 +1131,10 @@ function renderWrite(){
     if(e.status!=="done"&&(isFirstTime(e)||specialFor(e))&&e.answers.length<guideFor(e).length)
       e.answers=guideFor(e).map(()=>"");
     save();}
+  /* v6 遷移：已有定稿段落的作文，把目前素材鎖定，剩下段落不換人 */
+  if(!e.v6migrated){e.v6migrated=true;
+    if(e.status!=="done"&&PARA.some(p=>(e.paragraphs[p.key]||"").trim()))lockMaterials(e);
+    save();}
   while(e.answers.length<guideFor(e).length)e.answers.push("");
   const step=stepOf(e), g=GRADE[S.grade];
   let h='<div class="card"><h2>✏️ 《'+esc(e.title)+'》</h2>'+
@@ -1038,13 +1145,15 @@ function renderWrite(){
   /* 想一想：全按鈕選項，可複選 */
   h+='<div class="card"><div class="rabbit-wrap">'+rabbit("think")+
      '<div><span class="speech">先想一想，點選答案就好，不用打字！選好後，每一段我會變出三個版本給你挑。</span></div></div>'+
-     '<h2>💭 想一想（點選就好）</h2>'+guideFor(e).map((q,i)=>{
+     '<h2>💭 想一想（點選就好）</h2>'+
+     (Array.isArray(e.genAnswers)?'<div class="pick-note">🐰 這篇的素材已經固定了，四段會用同一組主角和內容，不會中途換人。想換素材的話：<button class="small" data-action="unlock-materials">換素材重新想（會清除已定稿段落）</button></div>':"")+
+     guideFor(e).map((q,i)=>{
       const picked=(e.answers[i]||"").split("、").filter(Boolean);
       return '<label>'+(i+1)+'. '+q.q+'</label>'+
-      '<div class="scaffold">'+q.hints.map(x=>'<button class="'+(picked.includes(x)?"primary":"")+'" data-action="guide-hint" data-i="'+i+'" data-v="'+esc(x)+'">'+(picked.includes(x)?"✓ ":"")+esc(x)+'</button>').join("")+'</div>'+
+      '<div class="scaffold">'+q.hints.map(x=>'<button class="'+(picked.includes(x)?"primary":"")+'" data-action="guide-hint" data-i="'+i+'" data-v="'+esc(x)+'"'+(Array.isArray(e.genAnswers)?" disabled":"")+'>'+(picked.includes(x)?"✓ ":"")+esc(x)+'</button>').join("")+'</div>'+
       (picked.length?'<p class="muted">你選了：'+esc(picked.join("、"))+'</p>':'<p class="muted">還沒選，點上面一個或好幾個都可以。</p>')+
       '<details><summary class="muted">想自己寫答案（可選）</summary>'+
-      '<input type="text" class="guide-input" data-i="'+i+'" value="'+esc(e.answers[i])+'" placeholder="自己打字也可以"></details>';
+      '<input type="text" class="guide-input" data-i="'+i+'" value="'+esc(e.answers[i])+'" placeholder="自己打字也可以"'+(Array.isArray(e.genAnswers)?" disabled":"")+'></details>';
      }).join("")+'</div>';
 
   /* 排順序 */
@@ -1111,6 +1220,7 @@ function renderWrite(){
   if(e.status==="done")h+=doneCard(e);
   el.innerHTML=h;
   el.querySelectorAll(".guide-input").forEach(inp=>inp.addEventListener("input",()=>{
+    if(Array.isArray(e.genAnswers))return;
     e.answers[+inp.dataset.i]=inp.value;touch(e);}));
   el.querySelectorAll(".para-input").forEach(inp=>inp.addEventListener("input",()=>{
     e.paragraphs[inp.dataset.p]=inp.value;activePara=inp.dataset.p;touch(e);}));
@@ -1200,7 +1310,7 @@ function startEssay(topic){
     genre:topic.genre||topic.cat,
     answers:[],
     order:DEFAULT_ORDER.slice(),orderConfirmed:false,orderTouched:false,
-    v4migrated:true,v5migrated:true,
+    v4migrated:true,v5migrated:true,v6migrated:true,genAnswers:null,
     paragraphs:{opening:"",event:"",climax:"",ending:""},branchNote:{},
     checks:{},genRound:{},picked:{},picking:{},editing:{},status:"doing",created:now(),updated:now()};
   e.answers=guideFor(e).map(()=>"");
@@ -1248,12 +1358,19 @@ document.addEventListener("click",ev=>{
     e.paragraphs[p]=(e.paragraphs[p]||"")+v;touch(e);
     toast("已放進「"+PARA.find(x=>x.key===p).name+"」段");showTab("write");}
   else if(a==="guide-hint"&&e){
+    if(Array.isArray(e.genAnswers)){toast("這篇的素材已固定，想換請按「換素材重新想」");return;}
     const i=+b.dataset.i;
     const picked=uniqList(e.answers[i]);
     const j=picked.indexOf(v);
     if(j>=0)picked.splice(j,1);else picked.push(v);
     e.answers[i]=picked.join("、");touch(e);renderWrite();}
+  else if(a==="unlock-materials"&&e){
+    if(!confirm("換素材會清除四段已定稿的文字，重新想一想。確定嗎？"))return;
+    e.genAnswers=null;e.paragraphs={opening:"",event:"",climax:"",ending:""};
+    e.picked={};e.picking={};e.editing={};e.checks={};e.status="doing";
+    touch(e);renderWrite();toast("素材解鎖了，重新點選吧 🐰");}
   else if(a==="pick-version"&&e){
+    lockMaterials(e); /* 第一段定稿即鎖定素材，全篇同一組 */
     const k=b.dataset.p, ver=genVersions(e,k)[+b.dataset.i];
     e.paragraphs[k]=ver.text;e.picked[k]=ver.style;e.picking[k]=false;e.editing[k]=false;
     activePara=k;touch(e);renderWrite();
@@ -1334,7 +1451,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v5";
+const APP_VERSION="v6";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;
