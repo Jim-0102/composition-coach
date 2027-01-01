@@ -58,7 +58,9 @@ label{font-weight:700;display:block;margin:10px 0 4px}
 .topic-card h3,.essay-card h3{margin:4px 0 6px;font-size:1.1rem}
 .word-card{text-align:center}
 .word-card .word{font-size:1.35rem;font-weight:700}
-.word-card .ex{color:var(--muted);font-size:.9rem}
+.word-card .ex{color:var(--muted);font-size:.9rem;text-align:left;margin-top:4px}
+.word-card .meaning{text-align:left;margin-top:6px}
+.word-card .meaning b,.word-card .ex b{color:var(--ink)}
 .fav-btn{border:none;background:none;font-size:1.4rem;min-height:44px;padding:2px 8px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);
   border-top:2px solid var(--line);display:flex;z-index:20;
@@ -154,7 +156,8 @@ const TOPICS=[
  {id:"t15",title:"我推薦的一本書",cat:"讀後感",grade:"mid",hint:"不要把故事全說完，留一點好奇心給讀者。"},
  {id:"t16",title:"謝謝你，我想說……",cat:"寫人",grade:"high",hint:"寫給一個想感謝的人，說清楚他做了什麼、你有什麼感覺。"}
 ];
-const WORDS=[
+/* 舊版好詞好句：只保留給舊收藏顯示，不再出現在成語卡列表 */
+const OLD_WORDS=[
  ["形容詞","燦爛","燦爛的笑容"],["形容詞","溫暖","溫暖的雙手"],["形容詞","熱鬧","熱鬧的夜市"],
  ["形容詞","安靜","安靜的圖書館"],["形容詞","閃亮","閃亮的星星"],["形容詞","柔軟","柔軟的草地"],
  ["形容詞","勇敢","勇敢的小狗"],["形容詞","細心","細心的老師"],["形容詞","清新","清新的空氣"],
@@ -179,6 +182,71 @@ const WORDS=[
  ["開頭結尾","在我心中……","在我心中，他是……"],["開頭結尾","這就是我的……","這就是我的好朋友"],
  ["開頭結尾","我最喜歡……","我最喜歡的季節是……"],["開頭結尾","故事還沒結束……","故事還沒結束呢"]
 ].map((w,i)=>({id:"w"+(i+1),cat:w[0],word:w[1],ex:w[2]}));
+
+/* 素材相冊成語卡：分類依用途，每張含成語＋白話意思＋例句 */
+const IDIOMS=[
+ ["描寫心情","心花怒放","心裡高興得像花開了一樣。","聽到要去動物園，我心花怒放，馬上跑去準備背包。"],
+ ["描寫心情","眉開眼笑","高興得眉毛舒展、眼睛含笑。","拿到老師的獎勵貼紙，她眉開眼笑。"],
+ ["描寫心情","興高采烈","興致很高，精神很好。","我們興高采烈地走進校外教學的農場。"],
+ ["描寫心情","手舞足蹈","高興得手腳都舞動起來。","弟弟聽到可以吃冰淇淋，高興得手舞足蹈。"],
+ ["描寫心情","忐忑不安","心裡不安，不踏實。","上台演講前，我忐忑不安，手心一直冒汗。"],
+ ["描寫心情","垂頭喪氣","失望或受挫時，低著頭沒有精神。","比賽輸了，大家垂頭喪氣地走回教室。"],
+ ["描寫心情","心滿意足","心裡非常滿意。","吃完阿嬤煮的湯，我心滿意足地笑了。"],
+ ["描寫心情","大吃一驚","非常驚訝。","打開盒子看到小貓，我大吃一驚。"],
+ ["描寫心情","提心吊膽","擔心害怕，放不下心。","走過搖晃的吊橋時，我提心吊膽。"],
+ ["描寫心情","依依不捨","捨不得離開。","畢業那天，我們依依不捨地和老師說再見。"],
+ ["描寫景色","風和日麗","微風溫和，陽光很好，天氣晴朗。","今天風和日麗，我們到公園野餐。"],
+ ["描寫景色","山清水秀","山水清澈，景色秀麗。","山清水秀的小村莊，是我最喜歡的地方。"],
+ ["描寫景色","鳥語花香","鳥兒鳴叫，花兒散發香氣，景色美好。","春天來了，花園裡鳥語花香。"],
+ ["描寫景色","綠草如茵","綠草像墊子一樣鋪滿地面。","操場旁綠草如茵，我們坐在草地上看書。"],
+ ["描寫景色","繁花似錦","花開得很多很美，像錦緞一樣。","春天一到，公園裡繁花似錦。"],
+ ["描寫景色","湖光山色","湖水和山巒的景色。","我們坐在船上，欣賞美麗的湖光山色。"],
+ ["描寫景色","夕陽西下","太陽往西邊落下，到了傍晚。","夕陽西下，天空變成了橘紅色。"],
+ ["描寫景色","繁星點點","許多星星散布在夜空。","夜晚繁星點點，我們躺在草地上數星星。"],
+ ["描寫景色","白雪皚皚","雪很白，覆蓋了一大片。","山頂白雪皚皚，看起來像戴了白帽子。"],
+ ["描寫景色","波光粼粼","水面反射的光閃閃爍爍。","陽光照在湖面上，波光粼粼。"],
+ ["描寫人物","和藹可親","態度溫和，讓人覺得親切。","我們的老師和藹可親，大家都喜歡她。"],
+ ["描寫人物","天真爛漫","單純自然，沒有心機。","妹妹天真爛漫，笑起來像小太陽。"],
+ ["描寫人物","眉清目秀","面貌清秀好看。","她眉清目秀，笑起來很好看。"],
+ ["描寫人物","精神抖擻","精神振奮，充滿活力。","早上運動完，大家精神抖擻地走進教室。"],
+ ["描寫人物","樂於助人","很願意幫助別人。","他樂於助人，常幫同學搬書。"],
+ ["描寫人物","小心翼翼","非常謹慎，不敢大意。","她小心翼翼地捧著剛做好的勞作。"],
+ ["描寫人物","慢條斯理","說話或做事緩慢，不慌不忙。","爺爺慢條斯理地喝著茶，說著以前的故事。"],
+ ["描寫人物","口齒伶俐","說話流利清楚。","她口齒伶俐，說故事說得好生動。"],
+ ["描寫人物","身手矯健","動作敏捷靈活。","他身手矯健，一下子就爬上了溜滑梯。"],
+ ["描寫人物","彬彬有禮","文雅又有禮貌。","他對客人彬彬有禮，大家都稱讚他。"],
+ ["努力學習","勤學好問","勤奮學習，喜歡提問題。","她勤學好問，遇到不懂的就舉手發問。"],
+ ["努力學習","專心致志","專心一意，把心思全放在一件事上。","他專心致志地寫功課，連門鈴都沒聽見。"],
+ ["努力學習","持之以恆","長久堅持，不放棄。","只要持之以恆地練習，字就會越寫越好。"],
+ ["努力學習","全力以赴","用全部的力量去做。","比賽時，我們全力以赴，不留遺憾。"],
+ ["努力學習","再接再厲","繼續努力，不鬆懈。","這次進步了，我們要再接再厲。"],
+ ["努力學習","溫故知新","複習學過的知識，得到新的體會。","考試前溫故知新，把學過的再看一遍。"],
+ ["努力學習","舉一反三","從一個例子，推想出其他類似的道理。","老師講完一題，她就能舉一反三。"],
+ ["努力學習","熟能生巧","做熟練了，就能找到訣竅。","天天練習跳繩，熟能生巧，現在我跳得很快。"],
+ ["努力學習","腳踏實地","做事認真切實，不偷懶取巧。","他腳踏實地一步一步練習，終於學會游泳。"],
+ ["努力學習","不恥下問","不以向別人請教為羞恥。","不懂就問，不恥下問，學問才會進步。"],
+ ["友情親情","情同手足","感情深厚，像兄弟姊妹一樣。","我和表哥情同手足，什麼事都一起做。"],
+ ["友情親情","形影不離","關係親密，常常在一起。","我和好朋友形影不離，下課也一起玩。"],
+ ["友情親情","患難與共","共同承擔困難和危險。","真正的朋友會患難與共，互相幫忙。"],
+ ["友情親情","同甘共苦","共同享受幸福，也共同承擔辛苦。","全家人同甘共苦，一起度過難關。"],
+ ["友情親情","相親相愛","彼此親近友愛。","我們一家人相親相愛，每天一起吃晚餐。"],
+ ["友情親情","噓寒問暖","關心別人的冷暖和生活。","天氣變冷，媽媽噓寒問暖，提醒我加外套。"],
+ ["友情親情","無微不至","照顧得非常細心周到。","生病時，爸爸無微不至地照顧我。"],
+ ["友情親情","朝夕相處","從早到晚相處在一起。","我和同學朝夕相處，感情越來越好。"],
+ ["友情親情","親密無間","關係非常親密，沒有隔閡。","姊妹倆親密無間，什麼秘密都分享。"],
+ ["友情親情","守望相助","互相照應，互相幫助。","鄰居們守望相助，社區變得更溫暖。"],
+ ["時間季節","春暖花開","春天天氣溫暖，花兒開放。","春暖花開的時候，我們去賞花。"],
+ ["時間季節","夏日炎炎","夏天天氣很熱。","夏日炎炎，吃一碗冰最消暑了。"],
+ ["時間季節","秋高氣爽","秋天天空高遠，空氣涼爽。","秋高氣爽，正適合去爬山。"],
+ ["時間季節","冰天雪地","到處是冰和雪，天氣非常寒冷。","冰天雪地裡，小屋的屋頂蓋滿了雪。"],
+ ["時間季節","光陰似箭","時間過得很快，像射出的箭。","光陰似箭，一學期很快就結束了。"],
+ ["時間季節","日積月累","一天天、一月月慢慢累積起來。","日積月累地存錢，我終於買到想要的書。"],
+ ["時間季節","年復一年","一年又一年，不斷重複。","年復一年，校門口的樹長得越來越高。"],
+ ["時間季節","朝朝暮暮","每天的早晨和傍晚，時時刻刻。","奶奶朝朝暮暮照顧花園，花開得特別美。"],
+ ["時間季節","四季如春","一年四季都像春天一樣溫暖。","那個小島四季如春，很適合旅行。"],
+ ["時間季節","爭分奪秒","珍惜時間，抓緊每一分每一秒。","比賽最後一分鐘，我們爭分奪秒地衝向終點。"]
+].map((w,i)=>({id:"i"+(i+1),cat:w[0],word:w[1],meaning:w[2],ex:w[3]}));
+
 const PARA=[
  {key:"opening",name:"開頭",icon:"🌱",desc:"介紹主角和背景，讓讀者想繼續看。",
   mid:["記得有一次，","我最喜歡的人是","那一天早上，"],
@@ -451,7 +519,7 @@ function paraMeta(e,k){const p=PARA.find(x=>x.key===k),
   return m?{key:k,icon:p.icon,name:m[0],desc:m[1],mid:p.mid,high:p.high}:p;}
 const CHECKS=[
  "每句話的最後有標點符號（。！？）",
- "至少用了三個好詞（可以去素材相冊找）",
+ "至少用了一個成語（可以去素材相冊找）",
  "至少加了一個形容詞，讓畫面更清楚",
  "開頭有介紹主角或背景",
  "結尾有寫我的感覺，或學到的事",
@@ -468,9 +536,16 @@ const GRADE={mid:{name:"中年級（三、四年級）",target:250,range:"200–
 const KEY="compositionCoachV1";
 let S=load();
 function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.essays)return s;}catch(e){}
-  return {grade:"mid",favorites:[],favWords:[],customTopics:[],materials:[],
+  const def={grade:"mid",favorites:[],favWords:[],customTopics:[],materials:[],
           essays:[],currentId:null,mood:"😊",tab:"status"};
+  try{const s=JSON.parse(localStorage.getItem(KEY));
+    if(s&&Array.isArray(s.essays)){
+      const out=Object.assign({},def,s);
+      ["favorites","favWords","customTopics","materials","essays"].forEach(k=>{
+        if(!Array.isArray(out[k]))out[k]=[];});
+      return out;
+    }}catch(e){}
+  return def;
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(S));}
 function cur(){return S.essays.find(e=>e.id===S.currentId)||null;}
@@ -602,19 +677,31 @@ function renderTopics(){
 /* ============ 面板：素材相冊 ============ */
 let wordFilter="全部";
 function renderMaterials(){
-  const cats=["全部","形容詞","動作詞","心情詞","連接詞","開頭結尾"];
-  const list=WORDS.filter(w=>wordFilter==="全部"||w.cat===wordFilter);
+  const cats=["全部","描寫心情","描寫景色","描寫人物","努力學習","友情親情","時間季節"];
+  const list=IDIOMS.filter(w=>wordFilter==="全部"||w.cat===wordFilter);
+  const legacy=OLD_WORDS.filter(w=>S.favWords.includes(w.id));
   document.getElementById("panel-materials").innerHTML=
-   '<div class="card"><h2>📷 素材相冊</h2><p class="muted">好詞好句卡共 '+WORDS.length+' 張。寫作時點「放進作文」，詞語會加到你正在寫的那一段最後。星星可以收藏最愛。</p>'+
+   '<div class="card"><h2>📷 素材相冊</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，只會把成語本身加到你正在寫的那一段最後，意思不會塞進作文。星星可以收藏最愛。</p>'+
    '<div class="row">'+cats.map(c=>'<button class="small'+(wordFilter===c?" primary":"")+'" data-action="word-filter" data-v="'+c+'">'+c+'</button>').join("")+'</div></div>'+
    '<div class="grid">'+list.map(w=>{
      const fav=S.favWords.includes(w.id);
      return '<div class="word-card"><div class="row" style="justify-content:space-between">'+
       '<span class="chip cat">'+w.cat+'</span>'+
       '<button class="fav-btn" data-action="fav-word" data-v="'+w.id+'" aria-label="收藏">'+(fav?"⭐":"☆")+'</button></div>'+
-      '<div class="word">'+esc(w.word)+'</div><div class="ex">'+esc(w.ex)+'</div>'+
+      '<div class="word">'+esc(w.word)+'</div>'+
+      '<div class="meaning"><b>意思：</b>'+esc(w.meaning)+'</div>'+
+      '<div class="ex"><b>例句：</b>'+esc(w.ex)+'</div>'+
       '<button class="small mint" data-action="use-word" data-v="'+esc(w.word)+'" style="margin-top:8px">放進作文</button></div>';
    }).join("")+'</div>'+
+   (legacy.length?'<div class="card"><h2>⭐ 以前收藏的好詞</h2>'+
+    '<p class="muted">素材相冊換成成語了，你以前收藏的好詞還留著，一樣可以放進作文。按星星可以取消收藏。</p>'+
+    '<div class="grid">'+legacy.map(w=>
+      '<div class="word-card"><div class="row" style="justify-content:space-between">'+
+      '<span class="chip cat">'+esc(w.cat)+'</span>'+
+      '<button class="fav-btn" data-action="fav-word" data-v="'+w.id+'" aria-label="收藏">⭐</button></div>'+
+      '<div class="word">'+esc(w.word)+'</div><div class="ex">'+esc(w.ex)+'</div>'+
+      '<button class="small mint" data-action="use-word" data-v="'+esc(w.word)+'" style="margin-top:8px">放進作文</button></div>'
+    ).join("")+'</div></div>':"")+
    '<div class="card"><h2>🌱 我的生活素材</h2>'+
    '<p class="muted">觀察到的事、聽到的話、想記住的畫面，先記在這裡，寫作文時翻出來用。</p>'+
    '<details><summary class="muted">想自己記一條素材（可選）</summary>'+
@@ -1193,7 +1280,7 @@ function renderWrite(){
       if(e.editing&&e.editing[k]){
         h+='<div class="pick-note">🐰 選好後改一改，變成你自己的句子，會更棒喔！</div>'+
          '<div class="scaffold">'+scaffolds.map(x=>'<button data-action="scaffold" data-p="'+k+'" data-v="'+esc(x)+'">'+esc(x)+'…</button>').join("")+
-         '<button class="sky" data-action="goto" data-v="materials">去素材相冊找好詞 📷</button></div>'+
+         '<button class="sky" data-action="goto" data-v="materials">去素材相冊找成語 📷</button></div>'+
          '<textarea class="para-input" data-p="'+k+'" placeholder="在這裡改'+p.name+'……">'+esc(txt)+'</textarea>'+
          '<div class="row" style="margin-top:10px"><button class="primary" data-action="para-done" data-p="'+k+'">改好了 ✓</button></div>';
       }
@@ -1451,7 +1538,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v6";
+const APP_VERSION="v7";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;
