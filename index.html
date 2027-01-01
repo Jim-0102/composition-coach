@@ -461,6 +461,8 @@ function renderWrite(){
     '<p>還沒有選題目喔。先去題目衣櫥挑一個吧！</p>'+
     '<button class="primary" data-action="goto" data-v="topics">去挑題目 👕</button></div>';return;}
   e.genRound=e.genRound||{};e.picked=e.picked||{};e.picking=e.picking||{};e.editing=e.editing||{};
+  /* 舊版作文遷移：關閉殘留編輯狀態，已打字的段落保留文字並顯示「重新挑版本」新版入口 */
+  if(!e.v2migrated){e.editing={};e.picking={};e.v2migrated=true;save();}
   const step=stepOf(e), g=GRADE[S.grade];
   let h='<div class="card"><h2>✏️ 《'+esc(e.title)+'》</h2>'+
     '<div class="stepper">'+["選題目","想一想","排順序","逐段寫","修一修","完成"].map((n,i)=>
@@ -731,8 +733,22 @@ document.addEventListener("click",ev=>{
     const f=document.getElementById("import-file");if(f)f.click();}
 });
 showTab(S.tab||"status");
+/* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
+const APP_VERSION="v2";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
+  let reloading=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(reloading)return;
+    try{
+      if(sessionStorage.getItem("cc-reloaded-"+APP_VERSION))return;
+      sessionStorage.setItem("cc-reloaded-"+APP_VERSION,"1");
+    }catch(e){}
+    reloading=true;location.reload();
+  });
+  navigator.serviceWorker.register("sw.js?v="+APP_VERSION)
+    .then(reg=>{reg.update();})
+    .catch(()=>{});
 }
 </script>
 </body>

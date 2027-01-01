@@ -1,10 +1,13 @@
-/* 作文小屋 service worker：離線快取，讓程式沒網路也能開 */
-const CACHE = "composition-coach-v1";
+/* 作文小屋 service worker v2：index 線上優先，離線才用快取；改版遞增版本號 */
+const VERSION = "v2";
+const CACHE = "composition-coach-" + VERSION;
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -16,9 +19,39 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+function isPage(request) {
+  const url = new URL(request.url);
+  return request.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith("/index.html");
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (isPage(event.request)) {
+    /* network-first：有網路永遠拿最新版，順便更新快取；離線才用快取 */
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put("./index.html", copy));
+          return res;
+        })
+        .catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+  /* 其他資源 cache-first，背景更新 */
   event.respondWith(
-    caches.match(event.request).then((hit) => hit || fetch(event.request))
+    caches.match(event.request).then((hit) => {
+      const network = fetch(event.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+          return res;
+        })
+        .catch(() => hit);
+      return hit || network;
+    })
   );
 });
