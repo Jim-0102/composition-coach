@@ -290,8 +290,8 @@ function canSpeak(){return typeof window!=="undefined"&&"speechSynthesis" in win
 let twVoice=true;
 try{twVoice=localStorage.getItem("composition-coach:twVoice")!=="0";}catch(e){}
 function setTwVoice(on){twVoice=on;try{localStorage.setItem("composition-coach:twVoice",on?"1":"0");}catch(e){}}
-/* 破音字同音字修正表（2027-01-01 抽查 18 句，2 處讀錯）：只換送去合成的文字，畫面顯示不變 */
-const FIXES=[["好問","號問"],["長得","漲得"]];
+/* 破音字同音字修正表（2027-01-01 抽查 19 句，3 處讀錯）：只換送去合成的文字，畫面顯示不變 */
+const FIXES=[["好問","號問"],["長得","漲得"],["風和日麗","風何日麗"]];
 function fixText(t){FIXES.forEach(f=>{t=t.split(f[0]).join(f[1]);});return t;}
 let luroufanMod=null,luroufanLoading=null,luroufanFailed=false;
 let speakToken=0,currentAudio=null;
@@ -1204,7 +1204,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v9";
+const APP_VERSION="v10";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;
