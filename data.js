@@ -380,7 +380,7 @@ function paraMeta(e,k){const p=PARA.find(x=>x.key===k),
   return m?{key:k,icon:p.icon,name:m[0],desc:m[1],mid:p.mid,high:p.high}:p;}
 const CHECKS=[
  "每句話的最後有標點符號（。！？）",
- "至少用了一個成語（可以去成語卡片找）",
+ "用了一個成語（最多一個，可以去成語卡片找）",
  "至少加了一個形容詞，讓畫面更清楚",
  "開頭有介紹主角或背景",
  "結尾有寫我的感覺，或學到的事",

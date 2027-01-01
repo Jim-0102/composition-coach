@@ -397,12 +397,20 @@ function appendSentence(para,sentence){
   if(!p)return sentence;
   return p+(/[。！？!?…」』）)]$/.test(p)?"":"。")+sentence;
 }
+/* 一篇作文最多用一個成語：檢查全篇段落文字（已定稿與編輯中，
+   編輯框輸入即同步進 paragraphs），已含任一成語卡成語就回傳該成語 */
+function essayIdiomUsed(e){
+  if(!e||!e.paragraphs)return null;
+  const all=Object.values(e.paragraphs).join("\n");
+  const hit=IDIOMS.find(w=>all.includes(w.word));
+  return hit?hit.word:null;
+}
 function renderMaterials(){
   const cats=["全部","描寫心情","描寫景色","描寫人物","努力學習","友情親情","時間季節"];
   const list=IDIOMS.filter(w=>wordFilter==="全部"||w.cat===wordFilter);
   const legacy=OLD_WORDS.filter(w=>S.favWords.includes(w.id));
   document.getElementById("panel-materials").innerHTML=
-   '<div class="card"><h2>🎴 成語卡片</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，會把成語套成一句完整的話，加到你正在寫的那一段最後，意思不會塞進作文。星星可以收藏最愛，點 🔊 可以聽成語和例句的發音。</p><div class="row" style="margin-bottom:10px"><button class="small'+(twVoice?' primary':'')+'" data-action="tw-voice" aria-pressed="'+twVoice+'">🇹🇼 台灣女聲'+(twVoice?'：開':'：關')+'</button><span class="muted">第一次點 🔊 會連到魯肉飯 TTS 下載約 3.3 MB，文字在這台裝置合成、不上傳；不想連外可關閉，改用裝置語音。</span></div>'+
+   '<div class="card"><h2>🎴 成語卡片</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，會把成語套成一句完整的話，加到你正在寫的那一段最後，意思不會塞進作文。一篇作文最多用一個成語，挑最喜歡的那個。星星可以收藏最愛，點 🔊 可以聽成語和例句的發音。</p><div class="row" style="margin-bottom:10px"><button class="small'+(twVoice?' primary':'')+'" data-action="tw-voice" aria-pressed="'+twVoice+'">🇹🇼 台灣女聲'+(twVoice?'：開':'：關')+'</button><span class="muted">第一次點 🔊 會連到魯肉飯 TTS 下載約 3.3 MB，文字在這台裝置合成、不上傳；不想連外可關閉，改用裝置語音。</span></div>'+
    '<div class="row">'+cats.map(c=>'<button class="small'+(wordFilter===c?" primary":"")+'" data-action="word-filter" data-v="'+c+'">'+c+'</button>').join("")+'</div></div>'+
    '<div class="grid">'+list.map(w=>{
      const fav=S.favWords.includes(w.id);
@@ -1166,6 +1174,7 @@ document.addEventListener("click",ev=>{
     if(!e){toast("先選一個題目開始寫，才能放進作文");return;}
     const p=activePara||"opening";
     const idiom=b.dataset.idiom?IDIOMS.find(w=>w.id===b.dataset.idiom):null;
+    if(idiom&&essayIdiomUsed(e)){toast("一篇作文用一個成語就好囉，先把舊的刪掉再換新的🐰");return;}
     if(idiom)e.paragraphs[p]=appendSentence(e.paragraphs[p],idiomSentence(idiom));
     else e.paragraphs[p]=(e.paragraphs[p]||"")+v; /* 舊收藏好詞與生活素材維持原樣 */
     touch(e);
@@ -1264,7 +1273,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v13";
+const APP_VERSION="v14";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;
