@@ -57,6 +57,10 @@ label{font-weight:700;display:block;margin:10px 0 4px}
   border-radius:16px 20px 15px 21px/20px 15px 21px 16px;padding:14px}
 .topic-card h3,.essay-card h3{margin:4px 0 6px;font-size:1.1rem}
 .word-card{text-align:center}
+.word-card.selected{border-color:#2e9e6b;border-width:3px;box-shadow:0 0 0 3px rgba(46,158,107,.25)}
+.chip.selected{background:#2e9e6b;color:#fff;border-color:#2e9e6b;font-weight:700}
+.idiom-status{border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0;font-weight:700}
+.idiom-status.on{border-color:#2e9e6b;background:rgba(46,158,107,.12)}
 .word-card .word{font-size:1.35rem;font-weight:700}
 .word-card .ex{color:var(--muted);font-size:.9rem;text-align:left;margin-top:4px}
 .word-card .meaning{text-align:left;margin-top:6px}
@@ -406,21 +410,27 @@ function essayIdiomUsed(e){
   return hit?hit.word:null;
 }
 function renderMaterials(){
+  const usedIdiom=essayIdiomUsed(cur());
   const cats=["全部","描寫心情","描寫景色","描寫人物","努力學習","友情親情","時間季節"];
   const list=IDIOMS.filter(w=>wordFilter==="全部"||w.cat===wordFilter);
   const legacy=OLD_WORDS.filter(w=>S.favWords.includes(w.id));
   document.getElementById("panel-materials").innerHTML=
-   '<div class="card"><h2>🎴 成語卡片</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，會把成語套成一句完整的話，加到你正在寫的那一段最後，意思不會塞進作文。一篇作文最多用一個成語，挑最喜歡的那個。星星可以收藏最愛，點 🔊 可以聽成語和例句的發音。</p><div class="row" style="margin-bottom:10px"><button class="small'+(twVoice?' primary':'')+'" data-action="tw-voice" aria-pressed="'+twVoice+'">🇹🇼 台灣女聲'+(twVoice?'：開':'：關')+'</button><span class="muted">第一次點 🔊 會連到魯肉飯 TTS 下載約 3.3 MB，文字在這台裝置合成、不上傳；不想連外可關閉，改用裝置語音。</span></div>'+
+   '<div class="card"><h2>🎴 成語卡片</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，會把成語套成一句完整的話，加到你正在寫的那一段最後，意思不會塞進作文。一篇作文最多用一個成語，挑最喜歡的那個。星星可以收藏最愛，點 🔊 可以聽成語和例句的發音。</p>'+
+   (usedIdiom?'<div class="idiom-status on">✅ 這篇作文已選用成語：'+esc(usedIdiom)+'（一篇最多一個）</div>'
+             :'<div class="idiom-status">還沒有選成語，挑一個放進作文吧🐰</div>')+
+   '<div class="row" style="margin-bottom:10px"><button class="small'+(twVoice?' primary':'')+'" data-action="tw-voice" aria-pressed="'+twVoice+'">🇹🇼 台灣女聲'+(twVoice?'：開':'：關')+'</button><span class="muted">第一次點 🔊 會連到魯肉飯 TTS 下載約 3.3 MB，文字在這台裝置合成、不上傳；不想連外可關閉，改用裝置語音。</span></div>'+
    '<div class="row">'+cats.map(c=>'<button class="small'+(wordFilter===c?" primary":"")+'" data-action="word-filter" data-v="'+c+'">'+c+'</button>').join("")+'</div></div>'+
    '<div class="grid">'+list.map(w=>{
      const fav=S.favWords.includes(w.id);
-     return '<div class="word-card"><div class="row" style="justify-content:space-between">'+
-      '<span class="chip cat">'+w.cat+'</span>'+
+     const sel=usedIdiom===w.word;
+     return '<div class="word-card'+(sel?" selected":"")+'"><div class="row" style="justify-content:space-between">'+
+      '<span><span class="chip cat">'+w.cat+'</span>'+(sel?'<span class="chip selected">✅ 已選用</span>':"")+'</span>'+
       '<button class="fav-btn" data-action="fav-word" data-v="'+w.id+'" aria-label="收藏">'+(fav?"⭐":"☆")+'</button></div>'+
       '<div class="word-line"><span class="word">'+esc(w.word)+'</span>'+speakBtn(w.word,"唸成語 "+w.word)+'</div>'+
       '<div class="meaning"><b>意思：</b>'+esc(w.meaning)+'</div>'+
       '<div class="ex-line"><div class="ex"><b>例句：</b>'+esc(w.ex)+'</div>'+speakBtn(w.ex,"唸例句")+'</div>'+
-      '<button class="small mint" data-action="use-word" data-v="'+esc(w.word)+'" data-idiom="'+w.id+'" style="margin-top:8px">放進作文</button></div>';
+      (sel?'<button class="small" disabled style="margin-top:8px">✅ 已選用</button>'
+          :'<button class="small mint" data-action="use-word" data-v="'+esc(w.word)+'" data-idiom="'+w.id+'" style="margin-top:8px">放進作文</button>')+'</div>';
    }).join("")+'</div>'+
    (legacy.length?'<div class="card"><h2>⭐ 以前收藏的好詞</h2>'+
     '<p class="muted">這裡換成成語卡片了，你以前收藏的好詞還留著，一樣可以放進作文。按星星可以取消收藏。</p>'+
@@ -1273,7 +1283,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v14";
+const APP_VERSION="v15";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;
