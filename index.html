@@ -384,71 +384,88 @@ function renderMaterials(){
 
 /* ============ 段落三版本生成（用學生點選的素材組裝） ============ */
 function cleanAns(x){return String(x||"").trim().replace(/[。！？!?]+$/,"");}
+function uniqList(x){const seen=new Set(),out=[];String(x||"").split("、").map(v=>cleanAns(v)).filter(Boolean).forEach(v=>{if(!seen.has(v)){seen.add(v);out.push(v);}});return out;}
+function joinList(a){return a.length>1?a.slice(0,-1).join("、")+"和"+a[a.length-1]:(a[0]||"");}
 function genVersions(e,k){
-  const who0=cleanAns(e.answers[0]), ev0=cleanAns(e.answers[1]), fe0=cleanAns(e.answers[2]);
-  const whoList=who0?who0.split("、").map(x=>x==="我自己"?"我":x):[];
-  const W=whoList.length>1?whoList.slice(0,-1).join("、")+"和"+whoList[whoList.length-1]
-        :(whoList[0]||"我");
-  const E=ev0||"那一天發生的事";
-  const F=fe0||"心裡有好多感覺";
-  const T=e.title, high=S.grade==="high";
+  const whoList=uniqList(e.answers[0]).map(x=>x==="我自己"?"我":x);
+  const evList=uniqList(e.answers[1]);
+  const feList=uniqList(e.answers[2]);
+  const W=joinList(whoList)||"我";
+  const others=whoList.filter(x=>x!=="我");
+  const E=joinList(evList)||"那一天發生的事";
+  const F=joinList(feList)||"心裡有好多感覺";
+  const high=S.grade==="high";
   const round=(e.genRound&&e.genRound[k])||0;
-  const prevIdx=e.order.indexOf(k)-1;
-  const hasPrev=prevIdx>=0&&!!(e.paragraphs[e.order[prevIdx]]||"").trim();
-  const link=hasPrev?"":"";
+  /* 同一素材不要每段原樣重複：開頭與結尾才完整引用事件，中間段落換指稱說法 */
+  const Eref={opening:"「"+E+"」",event:"這件事",climax:"這一刻",ending:"「"+E+"」"}[k];
+  const thanks=others.length?("謝謝"+joinList(others)+"陪我經歷這一切")
+                             :"謝謝這段回憶，也謝謝努力的自己";
+  const selfOnly=!others.length;
+  const warmOpening=selfOnly?"每當想起"+Eref+"，我就會想起那時候的自己。那是一段溫暖的回憶，到現在想起來，還是"+F+"，讓我慢慢說給你聽。"
+                            :"每當想起"+Eref+"，我就會想起"+W+"。那是一段溫暖的回憶，到現在想起來，還是"+F+"，讓我慢慢說給你聽。";
+  const warmEvent=selfOnly?"那一天，我一步一步往前走。雖然只是平凡的小事，卻讓人覺得很安心、很溫暖。"
+                          :"那一天，"+W+"陪著我，一步一步往前走。雖然只是平凡的小事，卻讓人覺得很安心、很溫暖。";
+  const warmClimax=selfOnly?"那一瞬間，時間好像慢了下來。回想那一刻，我心裡滿滿的都是感動，原來最珍貴的，是這份陪伴。"
+                           :"那一瞬間，時間好像慢了下來。看著"+W+"，我心裡滿滿的都是感動，原來最珍貴的，是這份陪伴。";
   const TPL={
    opening:[
     ["🌞 活潑版",
-     "猜猜看，今天要說誰的故事？主角就是"+W+"！說到「"+E+"」，光是想起來，我就忍不住笑出來，故事馬上開始囉！",
-     "叮咚！故事時間到了！這次的主角是"+W+"，要說的是「"+E+"」。準備好了嗎？我們一起出發！"],
+     "猜猜看，今天要說誰的故事？主角就是"+W+"！說到"+Eref+"，光是想起來，我就忍不住笑出來，故事馬上開始囉！",
+     "叮咚！故事時間到了！這次的主角是"+W+"，要說的是"+Eref+"。準備好了嗎？我們一起出發！"],
     ["💗 溫馨版",
-     "每當想起「"+E+"」，我就會想起"+W+"。那是一段溫暖的回憶，到現在想起來，還是"+F+"，讓我慢慢說給你聽。",
-     "在我心裡，一直住著一段回憶，那就是「"+E+"」，還有"+W+"的身影。每次想起來，心裡都暖暖的。"],
+     warmOpening,
+     "在我心裡，一直住著一段回憶，那就是"+Eref+"，還有"+W+"的身影。每次想起來，心裡都暖暖的。"],
     ["🍃 簡潔版",
-     "這篇作文要寫的是"+W+"，還有「"+E+"」。事情是這樣開始的。",
-     "我要介紹"+W+"，也想記錄「"+E+"」這件事。"]]
+     "這篇作文要寫的是"+W+"，還有"+Eref+"。事情是這樣開始的。",
+     "我要介紹"+W+"，也想記錄"+Eref+"。"]]
    ,
    event:[
     ["🌞 活潑版",
-     "事情就這樣開始了！"+W+"一出場，場面馬上熱鬧起來。說到「"+E+"」，每一步都讓人好期待，接下來會發生什麼事呢？",
-     "出發囉！"+W+"帶著滿滿的活力，開始了「"+E+"」。一路上笑聲不斷，連空氣都好像在跳舞。"],
+     "事情就這樣開始了！"+W+"一出場，場面馬上熱鬧起來。每一步都讓人好期待，接下來會發生什麼事呢？",
+     "出發囉！"+W+"帶著滿滿的活力，開始了這趟小冒險。一路上笑聲不斷，連空氣都好像在跳舞。"],
     ["💗 溫馨版",
-     "那一天，"+W+"陪著我，一步一步經歷了「"+E+"」。雖然只是平凡的小事，卻讓人覺得很安心、很溫暖。",
-     "慢慢地，事情一件一件發生。"+W+"就在身邊，「"+E+"」的每個畫面，我都記得很清楚。"],
+     warmEvent,
+     "慢慢地，事情一件一件發生。"+W+"就在身邊，每個畫面我都記得很清楚。"],
     ["🍃 簡潔版",
-     "首先，"+W+"出現了。接著，「"+E+"」慢慢展開，一切都照著順序發生。",
-     "事情的經過是這樣的："+W+"先做了準備，然後「"+E+"」正式開始。"]]
+     "首先，"+W+"出現了。接著，事情慢慢展開，一切都照著順序發生。",
+     "事情的經過是這樣的："+W+"先做了準備，然後正式開始。"]]
    ,
    climax:[
     ["🌞 活潑版",
-     "就在這時候，最精彩的一刻來了！"+W+"大顯身手，我的心跳咚咚咚，眼睛一秒鐘都捨不得眨。說到「"+E+"」，這一幕絕對是最厲害的！",
-     "哇！高潮來了！"+W+"的表現讓所有人驚呼，我興奮得差點跳起來，這就是「"+E+"」最難忘的瞬間！"],
+     "就在這時候，最精彩的一刻來了！"+W+"大顯身手，我的心跳咚咚咚，眼睛一秒鐘都捨不得眨，"+Eref+"絕對是最厲害的一幕！",
+     "哇！高潮來了！"+W+"的表現讓所有人驚呼，我興奮得差點跳起來，這是最難忘的瞬間！"],
     ["💗 溫馨版",
-     "那一瞬間，時間好像慢了下來。看著"+W+"，我心裡滿滿的都是感動，原來「"+E+"」最珍貴的，是這份陪伴。",
-     "就在那一刻，我忽然懂了。"+W+"的一個小動作，讓「"+E+"」變得好溫暖，我的眼眶都熱熱的。"],
+     warmClimax,
+     "就在那一刻，我忽然懂了。"+W+"的一個小動作，讓一切變得好溫暖，我的眼眶都熱熱的。"],
     ["🍃 簡潔版",
-     "最重要的一刻到了。"+W+"完成了關鍵的一步，「"+E+"」也有了結果。",
+     "最重要的一刻到了。"+W+"完成了關鍵的一步，事情也有了結果。",
      "事情來到最高點，"+W+"做出了決定，一切都有了答案。"]]
    ,
    ending:[
     ["🌞 活潑版",
-     "故事說完了，但快樂還沒結束！謝謝"+W+"，謝謝「"+E+"」，下次我們還要一起創造更多回憶！",
-     "最後，我要大聲說：這次的「"+E+"」太棒了！和"+W+"在一起的時光，我永遠不會忘記！"],
+     "故事說完了，但快樂還沒結束！"+thanks+"，下次還要一起創造更多回憶！",
+     "最後，我要大聲說："+Eref+"太棒了！這段時光，我永遠不會忘記！"],
     ["💗 溫馨版",
-     "現在回想起來，心裡還是"+F+"。謝謝"+W+"，讓「"+E+"」成為我心裡最溫暖的一頁。",
-     "從那天起，我常常想起"+W+"。這段「"+E+"」的回憶，會一直陪著我，慢慢長大。"],
+     "現在回想起來，心裡還是"+F+"。"+thanks+"，讓這段回憶成為我心裡最溫暖的一頁。",
+     "從那天起，我常常想起這段時光。它會一直陪著我，慢慢長大。"],
     ["🍃 簡潔版",
-     "這就是「"+E+"」的故事。我的感覺是："+F+"。謝謝"+W+"。",
-     "故事結束了。"+W+"和「"+E+"」，我會一直記得。"]]
+     "這就是"+Eref+"的故事。我的感覺是："+F+"。",
+     "故事結束了。這段回憶，我會一直記得。"]]
   };
-  const highExtra=[
-    "那畫面就像一幅會動的圖畫，顏色鮮明得讓人移不開眼睛。",
-    "風輕輕吹過，好像也在旁邊靜靜地聽這個故事。",
-    "這份感覺像小小的種子，悄悄在心裡發了芽。"];
-  const midExtra=["我把這一幕記在心裡。","那種感覺，我到現在還記得。","這是我最想分享的一段。"];
+  /* 結尾補句依段落輪換，四段不共用同一句 */
+  const extra={
+   opening:["接下來，就讓我從頭說起。","你準備好聽了嗎？","這是我一直想分享的故事。"],
+   event:["每一步，我都記得清清楚楚。","那種期待的感覺，到現在還在。","故事就這樣一點一點展開。"],
+   climax:["那一幕，我到現在還忘不了。","我的心跳，到現在想起來還會加速。","這是我最想分享的一段。"],
+   ending:["我把這一幕記在心裡。","那種感覺，我到現在還記得。","希望下次，還能再寫下新的故事。"]};
+  const highExtra={
+   opening:["那畫面就像一幅會動的圖畫，顏色鮮明得讓人移不開眼睛。","回憶像一本翻不完的相簿，每一頁都有故事。","光是想起開頭，心裡就先暖了起來。"],
+   event:["風輕輕吹過，好像也在旁邊靜靜地聽這個故事。","每一步都像踩在柔軟的雲上，輕輕的、暖暖的。","笑聲像泡泡一樣，一個一個冒出來。"],
+   climax:["那一刻，時間彷彿被按下了暫停鍵。","心裡的感動像潮水一樣，一波一波湧上來。","這一幕像夜空中最亮的星星，閃閃發光。"],
+   ending:["這份感覺像小小的種子，悄悄在心裡發了芽。","回憶會像星星一樣，一直在心裡閃亮。","帶著這份溫暖，我想繼續往前走。"]};
   return TPL[k].map((st,i)=>{
     let text=st[1+(round%2)];
-    text+=high?highExtra[(i+round)%3]:midExtra[(i+round)%3];
+    text+=(high?highExtra[k]:extra[k])[(i+round)%3];
     return {style:st[0],text:text};
   });
 }
@@ -654,7 +671,7 @@ document.addEventListener("click",ev=>{
     toast("已放進「"+PARA.find(x=>x.key===p).name+"」段");showTab("write");}
   else if(a==="guide-hint"&&e){
     const i=+b.dataset.i;
-    const picked=(e.answers[i]||"").split("、").filter(Boolean);
+    const picked=uniqList(e.answers[i]);
     const j=picked.indexOf(v);
     if(j>=0)picked.splice(j,1);else picked.push(v);
     e.answers[i]=picked.join("、");touch(e);renderWrite();}
@@ -734,7 +751,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v2";
+const APP_VERSION="v3";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;
