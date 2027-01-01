@@ -340,12 +340,55 @@ function speakBtn(text,label){
 }
 if(canSpeak()&&window.speechSynthesis.getVoices)window.speechSynthesis.getVoices(); /* 預載語音清單 */
 let wordFilter="全部";
+/* 成語「放進作文」句框：依分類套成完整句子接在段落末尾，
+   不讓裸成語吊在句尾；套預設框不通順的成語用專屬句（60 張逐一檢查）。 */
+const IDIOM_FRAME={
+ "描寫心情":w=>"心裡真是"+w+"。",
+ "描寫景色":w=>"眼前的景色真是"+w+"。",
+ "描寫人物":w=>"他真是"+w+"。",
+ "努力學習":w=>"我要"+w+"，繼續努力。",
+ "友情親情":w=>"我們"+w+"，感情很好。",
+ "時間季節":w=>w+"，真是美好的時候。"
+};
+const IDIOM_FRAME_SPECIAL={
+ "眉開眼笑":"我忍不住眉開眼笑。",
+ "興高采烈":"大家都興高采烈。",
+ "手舞足蹈":"我高興得手舞足蹈。",
+ "垂頭喪氣":"我垂頭喪氣，一點精神也沒有。",
+ "大吃一驚":"我大吃一驚。",
+ "依依不捨":"我依依不捨，不想離開。",
+ "湖光山色":"眼前是美麗的湖光山色。",
+ "夕陽西下":"夕陽西下，天空慢慢暗下來。",
+ "小心翼翼":"他做事小心翼翼。",
+ "慢條斯理":"他說話慢條斯理，一點也不慌張。",
+ "熟能生巧":"我相信熟能生巧，會多多練習。",
+ "噓寒問暖":"家人對我噓寒問暖，讓我覺得很溫暖。",
+ "無微不至":"家人的照顧無微不至，讓我覺得很溫暖。",
+ "夏日炎炎":"夏日炎炎，天氣好熱。",
+ "冰天雪地":"冰天雪地，到處都是白雪。",
+ "光陰似箭":"光陰似箭，時間過得好快。",
+ "日積月累":"日積月累，我慢慢進步了。",
+ "年復一年":"年復一年，日子一天天過去。",
+ "朝朝暮暮":"朝朝暮暮，我都記得這份溫暖。",
+ "爭分奪秒":"我們爭分奪秒，把握時間。"
+};
+function idiomSentence(w){
+  if(IDIOM_FRAME_SPECIAL[w.word])return IDIOM_FRAME_SPECIAL[w.word];
+  const f=IDIOM_FRAME[w.cat];
+  return f?f(w.word):"真是"+w.word+"。";
+}
+/* 把新句子接在段落末尾：前一句沒有句末標點時先補句號 */
+function appendSentence(para,sentence){
+  const p=String(para||"").replace(/\s+$/,"");
+  if(!p)return sentence;
+  return p+(/[。！？!?…」』）)]$/.test(p)?"":"。")+sentence;
+}
 function renderMaterials(){
   const cats=["全部","描寫心情","描寫景色","描寫人物","努力學習","友情親情","時間季節"];
   const list=IDIOMS.filter(w=>wordFilter==="全部"||w.cat===wordFilter);
   const legacy=OLD_WORDS.filter(w=>S.favWords.includes(w.id));
   document.getElementById("panel-materials").innerHTML=
-   '<div class="card"><h2>🎴 成語卡片</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，只會把成語本身加到你正在寫的那一段最後，意思不會塞進作文。星星可以收藏最愛，點 🔊 可以聽成語和例句的發音。</p><div class="row" style="margin-bottom:10px"><button class="small'+(twVoice?' primary':'')+'" data-action="tw-voice" aria-pressed="'+twVoice+'">🇹🇼 台灣女聲'+(twVoice?'：開':'：關')+'</button><span class="muted">第一次點 🔊 會連到魯肉飯 TTS 下載約 3.3 MB，文字在這台裝置合成、不上傳；不想連外可關閉，改用裝置語音。</span></div>'+
+   '<div class="card"><h2>🎴 成語卡片</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，會把成語套成一句完整的話，加到你正在寫的那一段最後，意思不會塞進作文。星星可以收藏最愛，點 🔊 可以聽成語和例句的發音。</p><div class="row" style="margin-bottom:10px"><button class="small'+(twVoice?' primary':'')+'" data-action="tw-voice" aria-pressed="'+twVoice+'">🇹🇼 台灣女聲'+(twVoice?'：開':'：關')+'</button><span class="muted">第一次點 🔊 會連到魯肉飯 TTS 下載約 3.3 MB，文字在這台裝置合成、不上傳；不想連外可關閉，改用裝置語音。</span></div>'+
    '<div class="row">'+cats.map(c=>'<button class="small'+(wordFilter===c?" primary":"")+'" data-action="word-filter" data-v="'+c+'">'+c+'</button>').join("")+'</div></div>'+
    '<div class="grid">'+list.map(w=>{
      const fav=S.favWords.includes(w.id);
@@ -355,7 +398,7 @@ function renderMaterials(){
       '<div class="word-line"><span class="word">'+esc(w.word)+'</span>'+speakBtn(w.word,"唸成語 "+w.word)+'</div>'+
       '<div class="meaning"><b>意思：</b>'+esc(w.meaning)+'</div>'+
       '<div class="ex-line"><div class="ex"><b>例句：</b>'+esc(w.ex)+'</div>'+speakBtn(w.ex,"唸例句")+'</div>'+
-      '<button class="small mint" data-action="use-word" data-v="'+esc(w.word)+'" style="margin-top:8px">放進作文</button></div>';
+      '<button class="small mint" data-action="use-word" data-v="'+esc(w.word)+'" data-idiom="'+w.id+'" style="margin-top:8px">放進作文</button></div>';
    }).join("")+'</div>'+
    (legacy.length?'<div class="card"><h2>⭐ 以前收藏的好詞</h2>'+
     '<p class="muted">這裡換成成語卡片了，你以前收藏的好詞還留著，一樣可以放進作文。按星星可以取消收藏。</p>'+
@@ -1108,7 +1151,10 @@ document.addEventListener("click",ev=>{
   else if(a==="use-word"){
     if(!e){toast("先選一個題目開始寫，才能放進作文");return;}
     const p=activePara||"opening";
-    e.paragraphs[p]=(e.paragraphs[p]||"")+v;touch(e);
+    const idiom=b.dataset.idiom?IDIOMS.find(w=>w.id===b.dataset.idiom):null;
+    if(idiom)e.paragraphs[p]=appendSentence(e.paragraphs[p],idiomSentence(idiom));
+    else e.paragraphs[p]=(e.paragraphs[p]||"")+v; /* 舊收藏好詞與生活素材維持原樣 */
+    touch(e);
     toast("已放進「"+PARA.find(x=>x.key===p).name+"」段");showTab("write");}
   else if(a==="guide-hint"&&e){
     if(Array.isArray(e.genAnswers)){toast("這篇的素材已固定，想換請按「換素材重新想」");return;}
@@ -1204,7 +1250,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v11";
+const APP_VERSION="v12";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;
