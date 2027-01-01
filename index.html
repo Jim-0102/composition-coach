@@ -82,6 +82,13 @@ nav.tabs button.active{color:var(--ink);font-weight:700;background:var(--pink)}
 .scaffold{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .scaffold button{background:var(--paper);font-size:.95rem;min-height:46px}
 .branch{background:var(--sun);border:2px dashed var(--sun-deep)}
+.version-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+.version-card{background:#fff;border:2.5px solid var(--line);text-align:left;width:100%;
+  border-radius:18px 22px 16px 24px/22px 16px 24px 18px;padding:16px;min-height:0;line-height:1.8}
+.version-card:hover{border-color:var(--pink-deep);background:#fff7fa}
+.version-card .vstyle{font-weight:700;font-size:1.05rem;margin-bottom:6px}
+.version-card .vpick{color:var(--pink-deep);font-weight:700;margin-top:10px}
+.pick-note{background:#fff7fa;border:2px dashed var(--pink);border-radius:16px;padding:10px 14px;margin:10px 0}
 .check-item{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-bottom:1px dashed var(--line)}
 .check-item input{width:28px;height:28px;flex:0 0 auto;margin-top:4px}
 .badge{display:inline-block;background:var(--sun);border:2px solid var(--sun-deep);
@@ -193,9 +200,9 @@ const BRANCH={
  ending:["想一想：開頭和結尾有呼應嗎？","再加一句你的希望","檢查有沒有謝謝想感謝的人"]
 };
 const GUIDE=[
- {q:"這篇作文的主角是誰？",hints:["我自己","我的家人","我的好朋友","我的老師","一隻動物"]},
- {q:"發生了什麼事？（或要介紹什麼？）",hints:["一件開心的事","一次挑戰","一個地方的風景","一個想像的故事","一本書的故事"]},
- {q:"你的感覺是什麼？",hints:["很開心","很感動","有點緊張","學到很多","想再來一次"]}
+ {q:"這篇作文的主角是誰？（可以選好幾個）",hints:["我自己","媽媽","爸爸","阿嬤","阿公","老師","好朋友","同學","小狗","小貓","兔子","全家人"]},
+ {q:"發生了什麼事？（或要介紹什麼？可以選好幾個）",hints:["一件開心的事","一次旅行","第一次的挑戰","一場比賽","校外教學","下雨天的事","生日派對","幫助別人","失敗又站起來","想像的冒險","一本書的故事","季節的風景"]},
+ {q:"你的感覺是什麼？（可以選好幾個）",hints:["很開心","很感動","有點緊張","很驕傲","學到很多","想再來一次","很驚訝","很安心","捨不得","充滿期待"]}
 ];
 const CHECKS=[
  "每句話的最後有標點符號（。！？）",
@@ -229,26 +236,41 @@ function now(){return new Date().toLocaleString("zh-TW",{hour12:false});}
 /* ============ 兔子吉祥物（原創 SVG，手繪感） ============ */
 function rabbit(face){
   const eyes = face==="think"
-    ? '<path d="M78 108 q6 -7 12 0" stroke="#4a3f35" stroke-width="4" fill="none" stroke-linecap="round"/>'+
-      '<path d="M110 108 q6 -7 12 0" stroke="#4a3f35" stroke-width="4" fill="none" stroke-linecap="round"/>'+
-      '<path d="M94 128 q6 5 12 0" stroke="#4a3f35" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
-    : '<circle cx="84" cy="106" r="5" fill="#4a3f35"/><circle cx="116" cy="106" r="5" fill="#4a3f35"/>'+
-      '<path d="M90 124 q10 10 20 0" stroke="#4a3f35" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+    ? '<path d="M70 112 q7 -8 14 0" stroke="#4a3f35" stroke-width="4.5" fill="none" stroke-linecap="round"/>'+
+      '<path d="M116 112 q7 -8 14 0" stroke="#4a3f35" stroke-width="4.5" fill="none" stroke-linecap="round"/>'+
+      '<ellipse cx="100" cy="136" rx="5" ry="6" fill="none" stroke="#4a3f35" stroke-width="3.5"/>'
+    : '<ellipse cx="77" cy="110" rx="7" ry="10" fill="#4a3f35"/>'+
+      '<ellipse cx="123" cy="110" rx="7" ry="10" fill="#4a3f35"/>'+
+      '<circle cx="79.5" cy="106" r="2.6" fill="#fff"/><circle cx="125.5" cy="106" r="2.6" fill="#fff"/>'+
+      '<path d="M88 132 q12 12 24 0" stroke="#4a3f35" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+      '<path d="M95 140 h10 v7 q-5 3 -10 0 z" fill="#fff" stroke="#4a3f35" stroke-width="2.5"/>';
   const extra = face==="think"
-    ? '<text x="148" y="52" font-size="30" fill="#5b93bd" font-weight="bold">?</text>'
-    : '<path d="M150 44 l3 8 8 1 -6 6 2 8 -7 -4 -7 4 2 -8 -6 -6 8 -1 z" fill="#f7dd9a" stroke="#d9a93c" stroke-width="2"/>';
-  return '<svg viewBox="0 0 200 190" role="img" aria-label="作文小屋的兔子夥伴">'+
-   '<path d="M72 78 C58 40 60 14 72 10 C84 6 92 38 90 72" fill="#fff" stroke="#4a3f35" stroke-width="3.5" stroke-linecap="round"/>'+
-   '<path d="M74 66 C67 42 68 24 74 21 C80 18 85 40 84 62" fill="#f6c6d3"/>'+
-   '<path d="M128 78 C142 40 140 14 128 10 C116 6 108 38 110 72" fill="#fff" stroke="#4a3f35" stroke-width="3.5" stroke-linecap="round"/>'+
-   '<path d="M126 66 C133 42 132 24 126 21 C120 18 115 40 116 62" fill="#f6c6d3"/>'+
-   '<path d="M52 112 C50 82 72 66 100 66 C128 66 150 82 148 112 C146 142 126 158 100 158 C74 158 54 142 52 112 Z" fill="#fff" stroke="#4a3f35" stroke-width="3.5"/>'+
-   '<ellipse cx="66" cy="122" rx="11" ry="7" fill="#f6c6d3" opacity=".8"/>'+
-   '<ellipse cx="134" cy="122" rx="11" ry="7" fill="#f6c6d3" opacity=".8"/>'+
+    ? '<text x="158" y="58" font-size="34" fill="#5b93bd" font-weight="bold">?</text>'+
+      '<circle cx="150" cy="76" r="4" fill="#bcdcf2"/><circle cx="141" cy="88" r="3" fill="#bcdcf2"/>'
+    : '<path d="M162 40 l3.5 9 9 1 -6.5 6.5 2 9 -8 -4.5 -8 4.5 2 -9 -6.5 -6.5 9 -1 z" fill="#f7dd9a" stroke="#d9a93c" stroke-width="2"/>'+
+      '<path d="M34 58 q4 -6 8 0 q4 -6 8 0 q-4 7 -8 9 q-4 -2 -8 -9" fill="#f6c6d3"/>';
+  return '<svg viewBox="0 0 200 200" role="img" aria-label="作文小屋的兔子夥伴">'+
+   /* 左耳直立 */
+   '<path d="M66 84 C50 44 50 14 63 9 C76 4 88 40 86 78" fill="#fff" stroke="#4a3f35" stroke-width="3.5" stroke-linecap="round"/>'+
+   '<path d="M68 72 C60 44 60 24 66 20 C72 16 79 42 78 66" fill="#f9d3de"/>'+
+   /* 右耳垂下來 */
+   '<path d="M122 76 C146 58 168 66 166 84 C164 102 138 104 124 92" fill="#fff" stroke="#4a3f35" stroke-width="3.5" stroke-linecap="round"/>'+
+   '<path d="M130 82 C146 72 158 76 157 85 C156 94 140 95 131 89" fill="#f9d3de"/>'+
+   /* 蝴蝶結 */
+   '<g stroke="#4a3f35" stroke-width="2.5"><path d="M112 66 L92 54 q-8 10 0 20 z" fill="#f6c6d3"/>'+
+   '<path d="M116 66 L136 54 q8 10 0 20 z" fill="#f6c6d3"/>'+
+   '<circle cx="114" cy="66" r="6.5" fill="#e58aa5"/></g>'+
+   /* 圓臉 */
+   '<path d="M44 118 C42 84 68 64 100 64 C132 64 158 84 156 118 C154 150 130 168 100 168 C70 168 46 150 44 118 Z" fill="#fff" stroke="#4a3f35" stroke-width="3.5"/>'+
+   '<ellipse cx="60" cy="130" rx="13" ry="8.5" fill="#f6a8bf" opacity=".75"/>'+
+   '<ellipse cx="140" cy="130" rx="13" ry="8.5" fill="#f6a8bf" opacity=".75"/>'+
+   '<path d="M55 126 l7 3 M56 133 l7 1 M145 126 l-7 3 M144 133 l-7 1" stroke="#e58aa5" stroke-width="2.5" stroke-linecap="round"/>'+
    eyes+
-   '<path d="M97 116 q3 3 6 0" stroke="#e58aa5" stroke-width="3.5" fill="none" stroke-linecap="round"/>'+
-   '<path d="M100 119 v5 M100 124 l-4 5 M100 124 l4 5" stroke="#4a3f35" stroke-width="2.5" fill="none" stroke-linecap="round"/>'+
-   '<path d="M70 168 q30 -12 60 0 l4 14 q-34 10 -68 0 z" fill="#bfe3cf" stroke="#4a3f35" stroke-width="3"/>'+
+   '<path d="M96 121 q4 4 8 0 q-1 6 -4 6 q-3 0 -4 -6" fill="#f6a8bf" stroke="#e58aa5" stroke-width="2"/>'+
+   /* 小身體與爪子 */
+   '<path d="M72 184 q28 -16 56 0 l3 12 q-31 8 -62 0 z" fill="#d9cdf0" stroke="#4a3f35" stroke-width="3"/>'+
+   '<ellipse cx="76" cy="182" rx="10" ry="7" fill="#fff" stroke="#4a3f35" stroke-width="3"/>'+
+   '<ellipse cx="124" cy="182" rx="10" ry="7" fill="#fff" stroke="#4a3f35" stroke-width="3"/>'+
    extra+'</svg>';
 }
 
@@ -296,7 +318,8 @@ function stepOf(e){
 }
 
 /* ============ 面板：題目衣櫥 ============ */
-let topicFilter="全部";
+let topicFilter="全部", customCat="", customScene="";
+const CUSTOM_SCENES=["我的家人","校園生活","大自然","未來夢想","一本好書","難忘的回憶","我的寵物","節日慶典"];
 function allTopics(){return TOPICS.concat(S.customTopics);}
 function renderTopics(){
   const cats=["全部","寫人","記事","寫景","想像","讀後感","老師家長命題"];
@@ -316,10 +339,17 @@ function renderTopics(){
       '<button class="primary" data-action="start-topic" data-v="'+t.id+'">開始寫 ✏️</button></div>';
    }).join("")+'</div>'+
    '<div class="card"><h2>✏️ 老師或家長命題</h2>'+
-   '<p class="muted">老師或家長出了題目？寫在這裡，一樣可以開始寫。</p>'+
+   '<p class="muted">不用打字：先點一個分類，再點一個情境，題目就組合好了。</p>'+
+   '<label>1. 選分類</label><div class="scaffold">'+
+   ["寫人","記事","寫景","想像","讀後感"].map(c=>'<button class="'+(customCat===c?"primary":"")+'" data-action="custom-cat" data-v="'+c+'">'+c+'</button>').join("")+'</div>'+
+   '<label>2. 選情境</label><div class="scaffold">'+
+   CUSTOM_SCENES.map(c=>'<button class="'+(customScene===c?"primary":"")+'" data-action="custom-scene" data-v="'+c+'">'+c+'</button>').join("")+'</div>'+
+   (customCat&&customScene?'<p>組合出的題目：<strong>《'+esc(customScene)+'》</strong> <span class="chip cat">'+esc(customCat)+'</span></p>':'<p class="muted">分類和情境都選好，就可以開始寫。</p>')+
+   '<div class="row" style="margin-top:12px"><button class="sun" data-action="start-custom-combo" '+(customCat&&customScene?"":"disabled")+'>用這個題目開始寫</button></div>'+
+   '<details style="margin-top:14px"><summary class="muted">老師給了完整題目，想自己輸入（可選進階）</summary>'+
    '<label for="custom-title">題目</label><input type="text" id="custom-title" placeholder="例如：我的暑假生活">'+
    '<label for="custom-hint">提示（可以不寫）</label><input type="text" id="custom-hint" placeholder="例如：要寫三件印象最深的事">'+
-   '<div class="row" style="margin-top:12px"><button class="sun" data-action="start-custom">用這個題目開始寫</button></div></div>';
+   '<div class="row" style="margin-top:12px"><button data-action="start-custom">用輸入的題目開始寫</button></div></details></div>';
 }
 
 /* ============ 面板：素材相冊 ============ */
@@ -340,14 +370,87 @@ function renderMaterials(){
    }).join("")+'</div>'+
    '<div class="card"><h2>🌱 我的生活素材</h2>'+
    '<p class="muted">觀察到的事、聽到的話、想記住的畫面，先記在這裡，寫作文時翻出來用。</p>'+
+   '<details><summary class="muted">想自己記一條素材（可選）</summary>'+
    '<label for="mat-input">新素材</label><input type="text" id="mat-input" placeholder="例如：阿嬤煮的湯有薑的香味">'+
-   '<div class="row" style="margin-top:12px"><button class="primary" data-action="add-material">加入素材相冊</button></div>'+
+   '<div class="row" style="margin-top:12px"><button class="primary" data-action="add-material">加入素材相冊</button></div></details>'+
    (S.materials.length?'<div style="margin-top:14px">'+S.materials.map((m,i)=>
      '<div class="check-item"><span style="flex:1">'+esc(m)+'</span>'+
      '<button class="small" data-action="use-word" data-v="'+esc(m)+'">放進作文</button>'+
      '<button class="small" data-action="del-material" data-v="'+i+'">刪除</button></div>').join("")+'</div>'
     :'<p class="empty">還沒有素材，先記下今天看到的一件小事吧。</p>')+
    '</div>';
+}
+
+
+/* ============ 段落三版本生成（用學生點選的素材組裝） ============ */
+function cleanAns(x){return String(x||"").trim().replace(/[。！？!?]+$/,"");}
+function genVersions(e,k){
+  const who0=cleanAns(e.answers[0]), ev0=cleanAns(e.answers[1]), fe0=cleanAns(e.answers[2]);
+  const whoList=who0?who0.split("、").map(x=>x==="我自己"?"我":x):[];
+  const W=whoList.length>1?whoList.slice(0,-1).join("、")+"和"+whoList[whoList.length-1]
+        :(whoList[0]||"我");
+  const E=ev0||"那一天發生的事";
+  const F=fe0||"心裡有好多感覺";
+  const T=e.title, high=S.grade==="high";
+  const round=(e.genRound&&e.genRound[k])||0;
+  const prevIdx=e.order.indexOf(k)-1;
+  const hasPrev=prevIdx>=0&&!!(e.paragraphs[e.order[prevIdx]]||"").trim();
+  const link=hasPrev?"":"";
+  const TPL={
+   opening:[
+    ["🌞 活潑版",
+     "猜猜看，今天要說誰的故事？主角就是"+W+"！說到「"+E+"」，光是想起來，我就忍不住笑出來，故事馬上開始囉！",
+     "叮咚！故事時間到了！這次的主角是"+W+"，要說的是「"+E+"」。準備好了嗎？我們一起出發！"],
+    ["💗 溫馨版",
+     "每當想起「"+E+"」，我就會想起"+W+"。那是一段溫暖的回憶，到現在想起來，還是"+F+"，讓我慢慢說給你聽。",
+     "在我心裡，一直住著一段回憶，那就是「"+E+"」，還有"+W+"的身影。每次想起來，心裡都暖暖的。"],
+    ["🍃 簡潔版",
+     "這篇作文要寫的是"+W+"，還有「"+E+"」。事情是這樣開始的。",
+     "我要介紹"+W+"，也想記錄「"+E+"」這件事。"]]
+   ,
+   event:[
+    ["🌞 活潑版",
+     "事情就這樣開始了！"+W+"一出場，場面馬上熱鬧起來。說到「"+E+"」，每一步都讓人好期待，接下來會發生什麼事呢？",
+     "出發囉！"+W+"帶著滿滿的活力，開始了「"+E+"」。一路上笑聲不斷，連空氣都好像在跳舞。"],
+    ["💗 溫馨版",
+     "那一天，"+W+"陪著我，一步一步經歷了「"+E+"」。雖然只是平凡的小事，卻讓人覺得很安心、很溫暖。",
+     "慢慢地，事情一件一件發生。"+W+"就在身邊，「"+E+"」的每個畫面，我都記得很清楚。"],
+    ["🍃 簡潔版",
+     "首先，"+W+"出現了。接著，「"+E+"」慢慢展開，一切都照著順序發生。",
+     "事情的經過是這樣的："+W+"先做了準備，然後「"+E+"」正式開始。"]]
+   ,
+   climax:[
+    ["🌞 活潑版",
+     "就在這時候，最精彩的一刻來了！"+W+"大顯身手，我的心跳咚咚咚，眼睛一秒鐘都捨不得眨。說到「"+E+"」，這一幕絕對是最厲害的！",
+     "哇！高潮來了！"+W+"的表現讓所有人驚呼，我興奮得差點跳起來，這就是「"+E+"」最難忘的瞬間！"],
+    ["💗 溫馨版",
+     "那一瞬間，時間好像慢了下來。看著"+W+"，我心裡滿滿的都是感動，原來「"+E+"」最珍貴的，是這份陪伴。",
+     "就在那一刻，我忽然懂了。"+W+"的一個小動作，讓「"+E+"」變得好溫暖，我的眼眶都熱熱的。"],
+    ["🍃 簡潔版",
+     "最重要的一刻到了。"+W+"完成了關鍵的一步，「"+E+"」也有了結果。",
+     "事情來到最高點，"+W+"做出了決定，一切都有了答案。"]]
+   ,
+   ending:[
+    ["🌞 活潑版",
+     "故事說完了，但快樂還沒結束！謝謝"+W+"，謝謝「"+E+"」，下次我們還要一起創造更多回憶！",
+     "最後，我要大聲說：這次的「"+E+"」太棒了！和"+W+"在一起的時光，我永遠不會忘記！"],
+    ["💗 溫馨版",
+     "現在回想起來，心裡還是"+F+"。謝謝"+W+"，讓「"+E+"」成為我心裡最溫暖的一頁。",
+     "從那天起，我常常想起"+W+"。這段「"+E+"」的回憶，會一直陪著我，慢慢長大。"],
+    ["🍃 簡潔版",
+     "這就是「"+E+"」的故事。我的感覺是："+F+"。謝謝"+W+"。",
+     "故事結束了。"+W+"和「"+E+"」，我會一直記得。"]]
+  };
+  const highExtra=[
+    "那畫面就像一幅會動的圖畫，顏色鮮明得讓人移不開眼睛。",
+    "風輕輕吹過，好像也在旁邊靜靜地聽這個故事。",
+    "這份感覺像小小的種子，悄悄在心裡發了芽。"];
+  const midExtra=["我把這一幕記在心裡。","那種感覺，我到現在還記得。","這是我最想分享的一段。"];
+  return TPL[k].map((st,i)=>{
+    let text=st[1+(round%2)];
+    text+=high?highExtra[(i+round)%3]:midExtra[(i+round)%3];
+    return {style:st[0],text:text};
+  });
 }
 
 /* ============ 面板：段落場景（引導流程） ============ */
@@ -357,20 +460,24 @@ function renderWrite(){
   if(!e){el.innerHTML='<div class="card empty"><div class="rabbit-wrap">'+rabbit("think")+'</div>'+
     '<p>還沒有選題目喔。先去題目衣櫥挑一個吧！</p>'+
     '<button class="primary" data-action="goto" data-v="topics">去挑題目 👕</button></div>';return;}
+  e.genRound=e.genRound||{};e.picked=e.picked||{};e.picking=e.picking||{};e.editing=e.editing||{};
   const step=stepOf(e), g=GRADE[S.grade];
   let h='<div class="card"><h2>✏️ 《'+esc(e.title)+'》</h2>'+
     '<div class="stepper">'+["選題目","想一想","排順序","逐段寫","修一修","完成"].map((n,i)=>
       '<span class="'+(i<step?"done":i===step?"now":"")+'">'+(i<step?"✓ ":"")+n+'</span>').join("")+'</div>'+
     '<p class="muted">字數 '+wordCount(e)+' / 約 '+g.target+' 字（'+g.range+'）</p></div>';
 
-  /* 想一想 */
+  /* 想一想：全按鈕選項，可複選 */
   h+='<div class="card"><div class="rabbit-wrap">'+rabbit("think")+
-     '<div><span class="speech">先想一想，回答三個問題，作文就有方向了！</span></div></div>'+
-     '<h2>💭 想一想</h2>'+GUIDE.map((q,i)=>
-      '<label>'+(i+1)+'. '+q.q+'</label>'+
-      '<div class="scaffold">'+q.hints.map(x=>'<button data-action="guide-hint" data-i="'+i+'" data-v="'+esc(x)+'">'+esc(x)+'</button>').join("")+'</div>'+
-      '<input type="text" class="guide-input" data-i="'+i+'" value="'+esc(e.answers[i])+'" placeholder="點上面的提示，或自己打字">'
-     ).join("")+'</div>';
+     '<div><span class="speech">先想一想，點選答案就好，不用打字！選好後，每一段我會變出三個版本給你挑。</span></div></div>'+
+     '<h2>💭 想一想（點選就好）</h2>'+GUIDE.map((q,i)=>{
+      const picked=(e.answers[i]||"").split("、").filter(Boolean);
+      return '<label>'+(i+1)+'. '+q.q+'</label>'+
+      '<div class="scaffold">'+q.hints.map(x=>'<button class="'+(picked.includes(x)?"primary":"")+'" data-action="guide-hint" data-i="'+i+'" data-v="'+esc(x)+'">'+(picked.includes(x)?"✓ ":"")+esc(x)+'</button>').join("")+'</div>'+
+      (picked.length?'<p class="muted">你選了：'+esc(picked.join("、"))+'</p>':'<p class="muted">還沒選，點上面一個或好幾個都可以。</p>')+
+      '<details><summary class="muted">想自己寫答案（可選）</summary>'+
+      '<input type="text" class="guide-input" data-i="'+i+'" value="'+esc(e.answers[i])+'" placeholder="自己打字也可以"></details>';
+     }).join("")+'</div>';
 
   /* 排順序 */
   h+='<div class="card"><h2>🧩 排順序</h2><p class="muted">作文的段落順序可以調整。用上下按鈕排成你想要的順序，再按「順序排好了」。</p>'+
@@ -382,19 +489,37 @@ function renderWrite(){
     '<div class="row" style="margin-top:12px"><button class="'+(e.orderConfirmed?"mint":"primary")+'" data-action="confirm-order">'+
     (e.orderConfirmed?"順序排好了 ✓（可以再改）":"順序排好了，開始寫")+'</button></div></div>';
 
-  /* 逐段寫 */
+  /* 逐段寫：每段三版本三選一，點選即定稿 */
   h+='<h2 style="margin:18px 4px 0">🏠 段落場景</h2>';
   e.order.forEach(k=>{
     const p=PARA.find(x=>x.key===k), txt=e.paragraphs[k]||"", done=!!txt.trim();
     const scaffolds=S.grade==="mid"?p.mid:p.high;
-    h+='<div class="card para-card'+(done?" done":"")+'"><h2>'+p.icon+' '+p.name+(done?" ✓":"")+'</h2>'+
-     '<p class="muted">'+p.desc+'</p>'+
-     '<p class="muted">'+(S.grade==="mid"?"句型開頭（點了會加進去，再接著寫）：":"修辭提示（點了會加進去，再接著寫）：")+'</p>'+
-     '<div class="scaffold">'+scaffolds.map(s=>'<button data-action="scaffold" data-p="'+k+'" data-v="'+esc(s)+'">'+esc(s)+'…</button>').join("")+
-     '<button class="sky" data-action="goto" data-v="materials">去素材相冊找好詞 📷</button></div>'+
-     '<textarea class="para-input" data-p="'+k+'" placeholder="在這裡寫'+p.name+'……">'+esc(txt)+'</textarea>'+
-     '<p class="muted">這一段 '+txt.replace(/\s/g,"").length+' 字</p>'+
-     '<div class="row"><button class="primary" data-action="para-done" data-p="'+k+'">這一段寫好了 ✓</button></div>';
+    const picking=!done||(e.picking&&e.picking[k]);
+    h+='<div class="card para-card'+(done?" done":"")+'" id="para-'+k+'"><h2>'+p.icon+' '+p.name+(done?" ✓":"")+'</h2>'+
+     '<p class="muted">'+p.desc+'</p>';
+    if(picking){
+      const versions=genVersions(e,k);
+      h+='<div class="pick-note">🐰 我用你選的素材變出了三個版本，<strong>點一個喜歡的，就定稿進下一段</strong>，不用打字喔！</div>'+
+       '<div class="version-grid">'+versions.map((v,i)=>
+        '<button class="version-card" data-action="pick-version" data-p="'+k+'" data-i="'+i+'">'+
+        '<div class="vstyle">'+v.style+'</div><div>'+esc(v.text)+'</div>'+
+        '<div class="vpick">選這個 ✓</div></button>').join("")+'</div>'+
+       '<div class="row"><button class="sky" data-action="regen" data-p="'+k+'">🔄 換一批</button>'+
+       '<button data-action="self-write" data-p="'+k+'">想自己寫（可選）</button>'+
+       (done?'<button data-action="cancel-pick" data-p="'+k+'">先不換了</button>':"")+'</div>';
+    }else{
+      h+='<div class="fulltext">'+esc(txt)+'</div>'+
+       '<p class="muted">這一段 '+txt.replace(/\s/g,"").length+' 字'+(e.picked&&e.picked[k]?' · 你選了「'+esc(e.picked[k])+'」':"")+'</p>'+
+       '<div class="row"><button class="mint" data-action="re-pick" data-p="'+k+'">🔄 重新挑版本</button>'+
+       '<button data-action="toggle-edit" data-p="'+k+'">✏️ 想改一改（可選）</button></div>';
+      if(e.editing&&e.editing[k]){
+        h+='<div class="pick-note">🐰 選好後改一改，變成你自己的句子，會更棒喔！</div>'+
+         '<div class="scaffold">'+scaffolds.map(x=>'<button data-action="scaffold" data-p="'+k+'" data-v="'+esc(x)+'">'+esc(x)+'…</button>').join("")+
+         '<button class="sky" data-action="goto" data-v="materials">去素材相冊找好詞 📷</button></div>'+
+         '<textarea class="para-input" data-p="'+k+'" placeholder="在這裡改'+p.name+'……">'+esc(txt)+'</textarea>'+
+         '<div class="row" style="margin-top:10px"><button class="primary" data-action="para-done" data-p="'+k+'">改好了 ✓</button></div>';
+      }
+    }
     if(branchFor===k){
       h+='<div class="card branch"><h3>🐰 接下來，你想怎麼寫？</h3><div class="row">'+
         BRANCH[k].map(b=>'<button data-action="branch" data-p="'+k+'" data-v="'+esc(b)+'">'+esc(b)+'</button>').join("")+
@@ -481,7 +606,7 @@ function startEssay(topic){
   const e={id:"e"+Date.now(),topicId:topic.id,title:topic.title,cat:topic.cat,
     answers:["","",""],order:PARA.map(p=>p.key),orderConfirmed:false,
     paragraphs:{opening:"",event:"",climax:"",ending:""},branchNote:{},
-    checks:{},status:"doing",created:now(),updated:now()};
+    checks:{},genRound:{},picked:{},picking:{},editing:{},status:"doing",created:now(),updated:now()};
   S.essays.unshift(e);S.currentId=e.id;branchFor=null;activePara="opening";save();
   toast("開始寫《"+topic.title+"》");showTab("write");
 }
@@ -527,7 +652,35 @@ document.addEventListener("click",ev=>{
     toast("已放進「"+PARA.find(x=>x.key===p).name+"」段");showTab("write");}
   else if(a==="guide-hint"&&e){
     const i=+b.dataset.i;
-    e.answers[i]=e.answers[i]?e.answers[i]+"、"+v:v;touch(e);renderWrite();}
+    const picked=(e.answers[i]||"").split("、").filter(Boolean);
+    const j=picked.indexOf(v);
+    if(j>=0)picked.splice(j,1);else picked.push(v);
+    e.answers[i]=picked.join("、");touch(e);renderWrite();}
+  else if(a==="pick-version"&&e){
+    const k=b.dataset.p, ver=genVersions(e,k)[+b.dataset.i];
+    e.paragraphs[k]=ver.text;e.picked[k]=ver.style;e.picking[k]=false;e.editing[k]=false;
+    activePara=k;touch(e);renderWrite();
+    const next=e.order[e.order.indexOf(k)+1];
+    toast(next?"定稿！進下一段 🐰":"四段都定稿了，去修一修檢查一下 🎉");
+    const target=document.getElementById(next?"para-"+next:"panel-write");
+    if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}
+  else if(a==="regen"&&e){const k=b.dataset.p;e.genRound[k]=(e.genRound[k]||0)+1;touch(e);renderWrite();}
+  else if(a==="re-pick"&&e){e.picking[b.dataset.p]=true;touch(e);renderWrite();}
+  else if(a==="cancel-pick"&&e){e.picking[b.dataset.p]=false;touch(e);renderWrite();}
+  else if(a==="self-write"&&e){
+    const k=b.dataset.p;
+    if((e.paragraphs[k]||"").trim()&&!confirm("自己寫會清空這一段現在的文字，確定嗎？"))return;
+    e.paragraphs[k]="";e.picked[k]="自己寫";e.picking[k]=false;e.editing[k]=true;
+    activePara=k;touch(e);renderWrite();
+    const ta=document.querySelector('.para-input[data-p="'+k+'"]');if(ta)ta.focus();}
+  else if(a==="toggle-edit"&&e){const k=b.dataset.p;e.editing[k]=!e.editing[k];touch(e);renderWrite();}
+  else if(a==="custom-cat"){customCat=v;renderTopics();}
+  else if(a==="custom-scene"){customScene=v;renderTopics();}
+  else if(a==="start-custom-combo"){
+    if(!customCat||!customScene)return;
+    const t={id:"c"+Date.now(),title:customScene,cat:"老師家長命題",grade:S.grade,
+             hint:"分類："+customCat+"。點選想一想的答案，兔子會幫你變出段落版本。"};
+    S.customTopics.unshift(t);save();startEssay(t);}
   else if(a==="move"&&e){
     const i=+b.dataset.i,j=i+ +v;
     [e.order[i],e.order[j]]=[e.order[j],e.order[i]];touch(e);renderWrite();}
@@ -541,7 +694,7 @@ document.addEventListener("click",ev=>{
   else if(a==="para-done"&&e){
     const p=b.dataset.p;
     if(!(e.paragraphs[p]||"").trim()){toast("這一段還沒寫喔");return;}
-    branchFor=p;touch(e);renderWrite();}
+    branchFor=null;e.editing[p]=false;touch(e);renderWrite();toast("改好了 ✓");}
   else if(a==="branch"&&e){
     e.branchNote[b.dataset.p]=v;branchFor=null;touch(e);renderWrite();
     toast("好選擇，照這個方向寫下去！");}
