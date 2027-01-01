@@ -62,6 +62,9 @@ label{font-weight:700;display:block;margin:10px 0 4px}
 .word-card .meaning{text-align:left;margin-top:6px}
 .word-card .meaning b,.word-card .ex b{color:var(--ink)}
 .fav-btn{border:none;background:none;font-size:1.4rem;min-height:44px;padding:2px 8px}
+.speak-btn{border:none;background:none;font-size:1.15rem;min-height:44px;min-width:44px;padding:2px 6px;vertical-align:middle}
+.word-line{display:flex;align-items:center;justify-content:center;gap:2px}
+.ex-line{display:flex;align-items:flex-start;gap:2px}.ex-line .ex{flex:1}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);
   border-top:2px solid var(--line);display:flex;z-index:20;
   padding-bottom:env(safe-area-inset-bottom)}
@@ -130,7 +133,7 @@ nav.tabs button.active{color:var(--ink);font-weight:700;background:var(--pink)}
 <nav class="tabs" id="tabs">
   <button data-tab="status"><span class="ico">🐰</span>寫作狀態</button>
   <button data-tab="topics"><span class="ico">👕</span>題目衣櫥</button>
-  <button data-tab="materials"><span class="ico">📷</span>素材相冊</button>
+  <button data-tab="materials"><span class="ico">🎴</span>成語卡片</button>
   <button data-tab="write"><span class="ico">✏️</span>段落場景</button>
   <button data-tab="essays"><span class="ico">📚</span>我的作文集</button>
 </nav>
@@ -183,7 +186,7 @@ const OLD_WORDS=[
  ["開頭結尾","我最喜歡……","我最喜歡的季節是……"],["開頭結尾","故事還沒結束……","故事還沒結束呢"]
 ].map((w,i)=>({id:"w"+(i+1),cat:w[0],word:w[1],ex:w[2]}));
 
-/* 素材相冊成語卡：分類依用途，每張含成語＋白話意思＋例句 */
+/* 成語卡片成語卡：分類依用途，每張含成語＋白話意思＋例句 */
 const IDIOMS=[
  ["描寫心情","心花怒放","心裡高興得像花開了一樣。","聽到要去動物園，我心花怒放，馬上跑去準備背包。"],
  ["描寫心情","眉開眼笑","高興得眉毛舒展、眼睛含笑。","拿到老師的獎勵貼紙，她眉開眼笑。"],
@@ -519,7 +522,7 @@ function paraMeta(e,k){const p=PARA.find(x=>x.key===k),
   return m?{key:k,icon:p.icon,name:m[0],desc:m[1],mid:p.mid,high:p.high}:p;}
 const CHECKS=[
  "每句話的最後有標點符號（。！？）",
- "至少用了一個成語（可以去素材相冊找）",
+ "至少用了一個成語（可以去成語卡片找）",
  "至少加了一個形容詞，讓畫面更清楚",
  "開頭有介紹主角或背景",
  "結尾有寫我的感覺，或學到的事",
@@ -674,27 +677,45 @@ function renderTopics(){
    '<div class="row" style="margin-top:12px"><button data-action="start-custom">用輸入的題目開始寫</button></div></details></div>';
 }
 
-/* ============ 面板：素材相冊 ============ */
+/* ============ 面板：成語卡片 ============ */
+/* 中文發音：系統語音 speechSynthesis，離線可用，不加外部資源 */
+function canSpeak(){return typeof window!=="undefined"&&"speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined";}
+function speakText(text){
+  if(!canSpeak()){toast("這個瀏覽器不支援發音喔");return;}
+  const synth=window.speechSynthesis;
+  synth.cancel(); /* 按新按鈕先停掉前一個 */
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="zh-TW";u.rate=0.9;
+  const voices=synth.getVoices?synth.getVoices():[];
+  const zh=voices.find(v=>/^zh[-_]TW/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang));
+  if(zh)u.voice=zh;
+  synth.speak(u);
+}
+function speakBtn(text,label){
+  if(!canSpeak())return "";
+  return '<button class="speak-btn" data-action="speak" data-v="'+esc(text)+'" aria-label="'+label+'" title="'+label+'">🔊</button>';
+}
+if(canSpeak()&&window.speechSynthesis.getVoices)window.speechSynthesis.getVoices(); /* 預載語音清單 */
 let wordFilter="全部";
 function renderMaterials(){
   const cats=["全部","描寫心情","描寫景色","描寫人物","努力學習","友情親情","時間季節"];
   const list=IDIOMS.filter(w=>wordFilter==="全部"||w.cat===wordFilter);
   const legacy=OLD_WORDS.filter(w=>S.favWords.includes(w.id));
   document.getElementById("panel-materials").innerHTML=
-   '<div class="card"><h2>📷 素材相冊</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，只會把成語本身加到你正在寫的那一段最後，意思不會塞進作文。星星可以收藏最愛。</p>'+
+   '<div class="card"><h2>🎴 成語卡片</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，只會把成語本身加到你正在寫的那一段最後，意思不會塞進作文。星星可以收藏最愛，點 🔊 可以聽成語和例句的發音。</p>'+
    '<div class="row">'+cats.map(c=>'<button class="small'+(wordFilter===c?" primary":"")+'" data-action="word-filter" data-v="'+c+'">'+c+'</button>').join("")+'</div></div>'+
    '<div class="grid">'+list.map(w=>{
      const fav=S.favWords.includes(w.id);
      return '<div class="word-card"><div class="row" style="justify-content:space-between">'+
       '<span class="chip cat">'+w.cat+'</span>'+
       '<button class="fav-btn" data-action="fav-word" data-v="'+w.id+'" aria-label="收藏">'+(fav?"⭐":"☆")+'</button></div>'+
-      '<div class="word">'+esc(w.word)+'</div>'+
+      '<div class="word-line"><span class="word">'+esc(w.word)+'</span>'+speakBtn(w.word,"唸成語 "+w.word)+'</div>'+
       '<div class="meaning"><b>意思：</b>'+esc(w.meaning)+'</div>'+
-      '<div class="ex"><b>例句：</b>'+esc(w.ex)+'</div>'+
+      '<div class="ex-line"><div class="ex"><b>例句：</b>'+esc(w.ex)+'</div>'+speakBtn(w.ex,"唸例句")+'</div>'+
       '<button class="small mint" data-action="use-word" data-v="'+esc(w.word)+'" style="margin-top:8px">放進作文</button></div>';
    }).join("")+'</div>'+
    (legacy.length?'<div class="card"><h2>⭐ 以前收藏的好詞</h2>'+
-    '<p class="muted">素材相冊換成成語了，你以前收藏的好詞還留著，一樣可以放進作文。按星星可以取消收藏。</p>'+
+    '<p class="muted">這裡換成成語卡片了，你以前收藏的好詞還留著，一樣可以放進作文。按星星可以取消收藏。</p>'+
     '<div class="grid">'+legacy.map(w=>
       '<div class="word-card"><div class="row" style="justify-content:space-between">'+
       '<span class="chip cat">'+esc(w.cat)+'</span>'+
@@ -706,7 +727,7 @@ function renderMaterials(){
    '<p class="muted">觀察到的事、聽到的話、想記住的畫面，先記在這裡，寫作文時翻出來用。</p>'+
    '<details><summary class="muted">想自己記一條素材（可選）</summary>'+
    '<label for="mat-input">新素材</label><input type="text" id="mat-input" placeholder="例如：阿嬤煮的湯有薑的香味">'+
-   '<div class="row" style="margin-top:12px"><button class="primary" data-action="add-material">加入素材相冊</button></div></details>'+
+   '<div class="row" style="margin-top:12px"><button class="primary" data-action="add-material">記下生活素材</button></div></details>'+
    (S.materials.length?'<div style="margin-top:14px">'+S.materials.map((m,i)=>
      '<div class="check-item"><span style="flex:1">'+esc(m)+'</span>'+
      '<button class="small" data-action="use-word" data-v="'+esc(m)+'">放進作文</button>'+
@@ -1280,7 +1301,7 @@ function renderWrite(){
       if(e.editing&&e.editing[k]){
         h+='<div class="pick-note">🐰 選好後改一改，變成你自己的句子，會更棒喔！</div>'+
          '<div class="scaffold">'+scaffolds.map(x=>'<button data-action="scaffold" data-p="'+k+'" data-v="'+esc(x)+'">'+esc(x)+'…</button>').join("")+
-         '<button class="sky" data-action="goto" data-v="materials">去素材相冊找成語 📷</button></div>'+
+         '<button class="sky" data-action="goto" data-v="materials">去成語卡片找成語 🎴</button></div>'+
          '<textarea class="para-input" data-p="'+k+'" placeholder="在這裡改'+p.name+'……">'+esc(txt)+'</textarea>'+
          '<div class="row" style="margin-top:10px"><button class="primary" data-action="para-done" data-p="'+k+'">改好了 ✓</button></div>';
       }
@@ -1422,6 +1443,7 @@ document.addEventListener("click",ev=>{
   else if(a==="mood"){S.mood=v;save();renderStatus();}
   else if(a==="topic-filter"){topicFilter=v;renderTopics();}
   else if(a==="word-filter"){wordFilter=v;renderMaterials();}
+  else if(a==="speak"){speakText(v);}
   else if(a==="fav-topic"){const i=S.favorites.indexOf(v);
     i>=0?S.favorites.splice(i,1):S.favorites.push(v);save();renderTopics();}
   else if(a==="fav-word"){const i=S.favWords.indexOf(v);
@@ -1437,7 +1459,7 @@ document.addEventListener("click",ev=>{
   else if(a==="add-material"){
     const inp=document.getElementById("mat-input"),m=inp.value.trim();
     if(!m){toast("先寫下素材喔");return;}
-    S.materials.unshift(m);save();renderMaterials();toast("素材加入相冊了 📷");}
+    S.materials.unshift(m);save();renderMaterials();toast("生活素材記好了 🌱");}
   else if(a==="del-material"){S.materials.splice(+v,1);save();renderMaterials();}
   else if(a==="use-word"){
     if(!e){toast("先選一個題目開始寫，才能放進作文");return;}
@@ -1538,7 +1560,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v7";
+const APP_VERSION="v8";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;
