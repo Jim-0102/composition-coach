@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作文小屋 — 小學生作文引導</title>
+<meta name="description" content="陪寫不代寫：給中、高年級小學生的作文引導程式，選題、想一想、排順序、逐段寫、修一修，完成自己的作文。">
+<meta name="theme-color" content="#fdf6ec">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --paper:#fdf6ec; --card:#fffdf7; --ink:#4a3f35; --muted:#8a7a68;
+  --pink:#f6c6d3; --pink-deep:#e58aa5; --mint:#bfe3cf; --mint-deep:#5da982;
+  --sky:#bcdcf2; --sky-deep:#5b93bd; --sun:#f7dd9a; --sun-deep:#d9a93c;
+  --lav:#d9cdf0; --line:#e8dcc8;
+}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  line-height:1.65;padding-bottom:96px}
+header{padding:18px 16px 4px;text-align:center}
+header h1{margin:0;font-size:1.9rem;letter-spacing:.08em}
+header p{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+main{max-width:880px;margin:0 auto;padding:12px 14px}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:var(--card);border:2px solid var(--line);
+  border-radius:18px 22px 16px 24px/22px 16px 24px 18px;
+  padding:16px;margin:14px 0;box-shadow:2px 3px 0 rgba(180,150,110,.15)}
+.card h2{margin:0 0 8px;font-size:1.25rem}
+.card h3{margin:14px 0 6px;font-size:1.05rem}
+.muted{color:var(--muted);font-size:.92rem}
+button{font:inherit;cursor:pointer;border:2px solid var(--ink);
+  background:#fff;color:var(--ink);border-radius:14px 16px 13px 17px/16px 13px 17px 14px;
+  padding:10px 18px;min-height:52px;font-size:1rem;transition:transform .08s}
+button:active{transform:scale(.97)}
+button.primary{background:var(--pink);font-weight:700}
+button.mint{background:var(--mint)}
+button.sky{background:var(--sky)}
+button.sun{background:var(--sun)}
+button.small{min-height:44px;padding:6px 14px;font-size:.92rem}
+button:disabled{opacity:.45;cursor:default}
+.chip{display:inline-block;padding:2px 12px;border-radius:999px;font-size:.85rem;
+  border:1.5px solid var(--line);background:#fff;margin:2px}
+.chip.mid{background:var(--mint)} .chip.high{background:var(--lav)}
+.chip.cat{background:var(--sky)}
+input[type=text],textarea,select{font:inherit;width:100%;padding:12px;
+  border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical;line-height:1.8}
+label{font-weight:700;display:block;margin:10px 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:0 1 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.topic-card,.word-card,.essay-card{background:#fff;border:2px solid var(--line);
+  border-radius:16px 20px 15px 21px/20px 15px 21px 16px;padding:14px}
+.topic-card h3,.essay-card h3{margin:4px 0 6px;font-size:1.1rem}
+.word-card{text-align:center}
+.word-card .word{font-size:1.35rem;font-weight:700}
+.word-card .ex{color:var(--muted);font-size:.9rem}
+.fav-btn{border:none;background:none;font-size:1.4rem;min-height:44px;padding:2px 8px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);
+  border-top:2px solid var(--line);display:flex;z-index:20;
+  padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;border:none;background:none;border-radius:0;
+  min-height:68px;font-size:.92rem;padding:6px 2px;color:var(--muted)}
+nav.tabs button .ico{display:block;font-size:1.45rem;line-height:1.2}
+nav.tabs button.active{color:var(--ink);font-weight:700;background:var(--pink)}
+.rabbit-wrap{text-align:center}
+.rabbit-wrap svg{width:170px;height:auto}
+.speech{background:#fff;border:2px solid var(--line);display:inline-block;
+  border-radius:18px 20px 16px 22px/20px 16px 22px 18px;padding:10px 16px;margin-top:6px;max-width:92%}
+.progress{height:18px;background:#fff;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.progress>div{height:100%;background:var(--mint-deep);width:0;transition:width .3s}
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.stepper span{padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:#fff;font-size:.9rem}
+.stepper span.done{background:var(--mint)}
+.stepper span.now{background:var(--sun);font-weight:700}
+.para-card{border-left:8px solid var(--sky)}
+.para-card.done{border-left-color:var(--mint-deep)}
+.scaffold{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.scaffold button{background:var(--paper);font-size:.95rem;min-height:46px}
+.branch{background:var(--sun);border:2px dashed var(--sun-deep)}
+.check-item{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-bottom:1px dashed var(--line)}
+.check-item input{width:28px;height:28px;flex:0 0 auto;margin-top:4px}
+.badge{display:inline-block;background:var(--sun);border:2px solid var(--sun-deep);
+  border-radius:999px;padding:6px 18px;font-weight:700;margin:4px}
+.fulltext{white-space:pre-wrap;background:#fff;border:2px solid var(--line);
+  border-radius:16px;padding:18px;line-height:2}
+.mood-btn{font-size:1.6rem;min-height:58px;padding:6px 16px}
+.mood-btn.sel{background:var(--pink)}
+.empty{text-align:center;color:var(--muted);padding:22px 10px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);
+  background:var(--ink);color:#fff;padding:10px 22px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:opacity .25s;z-index:30;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+@media print{
+  body{padding:0;background:#fff}
+  header,nav.tabs,.no-print{display:none!important}
+  .panel{display:none!important}
+  #print-area{display:block!important}
+  .fulltext{border:none}
+}
+#print-area{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>作文小屋</h1>
+  <p>陪你寫，不替你寫 — 一步一步，完成自己的作文</p>
+</header>
+<main>
+  <section class="panel" id="panel-status"></section>
+  <section class="panel" id="panel-topics"></section>
+  <section class="panel" id="panel-materials"></section>
+  <section class="panel" id="panel-write"></section>
+  <section class="panel" id="panel-essays"></section>
+  <div id="print-area"></div>
+</main>
+<nav class="tabs" id="tabs">
+  <button data-tab="status"><span class="ico">🐰</span>寫作狀態</button>
+  <button data-tab="topics"><span class="ico">👕</span>題目衣櫥</button>
+  <button data-tab="materials"><span class="ico">📷</span>素材相冊</button>
+  <button data-tab="write"><span class="ico">✏️</span>段落場景</button>
+  <button data-tab="essays"><span class="ico">📚</span>我的作文集</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ============ 種子資料 ============ */
+const TOPICS=[
+ {id:"t01",title:"我最喜歡的人",cat:"寫人",grade:"mid",hint:"想想他長什麼樣子、做過什麼讓你記得的事。"},
+ {id:"t02",title:"我的好朋友",cat:"寫人",grade:"mid",hint:"你們怎麼認識？一起做過最開心的事是什麼？"},
+ {id:"t03",title:"我的老師",cat:"寫人",grade:"high",hint:"不要只寫外表，寫一件小事，讓讀者自己看出老師的個性。"},
+ {id:"t04",title:"難忘的一天",cat:"記事",grade:"mid",hint:"那天從早上到晚上，挑最精彩的一段慢慢寫。"},
+ {id:"t05",title:"第一次自己做……",cat:"記事",grade:"mid",hint:"第一次做什麼？中間遇到什麼困難？最後成功了嗎？"},
+ {id:"t06",title:"校外教學記趣",cat:"記事",grade:"mid",hint:"去了哪裡？看到什麼？哪一幕最有趣？"},
+ {id:"t07",title:"一次失敗的經驗",cat:"記事",grade:"high",hint:"誠實寫出失敗的過程，最後你學到了什麼？"},
+ {id:"t08",title:"我家的窗外",cat:"寫景",grade:"mid",hint:"用眼睛看、耳朵聽、鼻子聞，把窗外寫給別人看。"},
+ {id:"t09",title:"下雨天的校園",cat:"寫景",grade:"mid",hint:"雨聲、積水、撐傘的同學，挑三個畫面寫。"},
+ {id:"t10",title:"我最喜歡的季節",cat:"寫景",grade:"high",hint:"這個季節的顏色、氣味、聲音，和你的回憶有什麼關係？"},
+ {id:"t11",title:"如果我有一雙翅膀",cat:"想像",grade:"mid",hint:"飛去哪裡？看到什麼？最後為什麼飛回來？"},
+ {id:"t12",title:"二十年後的我",cat:"想像",grade:"high",hint:"想像未來的生活，也想想現在的你能做什麼準備。"},
+ {id:"t13",title:"假如動物會說話",cat:"想像",grade:"mid",hint:"選一種動物，它會跟你說什麼秘密？"},
+ {id:"t14",title:"讀《……》有感",cat:"讀後感",grade:"high",hint:"先簡單介紹書，再寫哪一段最打動你，為什麼。"},
+ {id:"t15",title:"我推薦的一本書",cat:"讀後感",grade:"mid",hint:"不要把故事全說完，留一點好奇心給讀者。"},
+ {id:"t16",title:"謝謝你，我想說……",cat:"寫人",grade:"high",hint:"寫給一個想感謝的人，說清楚他做了什麼、你有什麼感覺。"}
+];
+const WORDS=[
+ ["形容詞","燦爛","燦爛的笑容"],["形容詞","溫暖","溫暖的雙手"],["形容詞","熱鬧","熱鬧的夜市"],
+ ["形容詞","安靜","安靜的圖書館"],["形容詞","閃亮","閃亮的星星"],["形容詞","柔軟","柔軟的草地"],
+ ["形容詞","勇敢","勇敢的小狗"],["形容詞","細心","細心的老師"],["形容詞","清新","清新的空氣"],
+ ["形容詞","熱情","熱情的招呼"],["形容詞","專心","專心的眼神"],["形容詞","快樂","快樂的歌聲"],
+ ["動作詞","奔跑","開心地奔跑"],["動作詞","凝視","凝視著遠方"],["動作詞","輕輕地","輕輕地推開門"],
+ ["動作詞","悄悄地","悄悄地走近"],["動作詞","揮手","用力揮手"],["動作詞","擁抱","緊緊擁抱"],
+ ["動作詞","跳躍","高高跳躍"],["動作詞","低頭","低頭想了想"],["動作詞","抬頭","抬頭看天空"],
+ ["動作詞","微笑","微微一笑"],["動作詞","點頭","用力點頭"],["動作詞","握緊","握緊拳頭"],
+ ["心情詞","興奮","興奮得睡不著"],["心情詞","緊張","緊張得手心冒汗"],["心情詞","感動","感動得想哭"],
+ ["心情詞","失望","有點失望"],["心情詞","驕傲","覺得很驕傲"],["心情詞","期待","滿心期待"],
+ ["心情詞","驚訝","驚訝地張大嘴"],["心情詞","安心","終於安心了"],["心情詞","害羞","害羞地低下頭"],
+ ["心情詞","滿足","心滿意足"],["心情詞","害怕","害怕得發抖"],["心情詞","好奇","好奇地張望"],
+ ["連接詞","首先","首先，我們……"],["連接詞","接著","接著，發生了……"],["連接詞","然後","然後，我發現……"],
+ ["連接詞","沒想到","沒想到，竟然……"],["連接詞","因為……所以……","因為下雨，所以……"],
+ ["連接詞","雖然……但是……","雖然很累，但是……"],["連接詞","一邊……一邊……","一邊走，一邊看"],
+ ["連接詞","越來越","越來越熱鬧"],["連接詞","終於","終於完成了"],["連接詞","原來","原來是這樣"],
+ ["連接詞","如果","如果可以的話"],["連接詞","最後","最後，我想說……"],
+ ["開頭結尾","每當想起……","每當想起那一天……"],["開頭結尾","記得有一次……","記得有一次……"],
+ ["開頭結尾","我永遠忘不了……","我永遠忘不了那個畫面"],["開頭結尾","這件事讓我學到……","這件事讓我學到……"],
+ ["開頭結尾","謝謝你，……","謝謝你一直陪著我"],["開頭結尾","希望有一天……","希望有一天可以……"],
+ ["開頭結尾","從那天起……","從那天起，我變得……"],["開頭結尾","現在回想起來……","現在回想起來，真有趣"],
+ ["開頭結尾","在我心中……","在我心中，他是……"],["開頭結尾","這就是我的……","這就是我的好朋友"],
+ ["開頭結尾","我最喜歡……","我最喜歡的季節是……"],["開頭結尾","故事還沒結束……","故事還沒結束呢"]
+].map((w,i)=>({id:"w"+(i+1),cat:w[0],word:w[1],ex:w[2]}));
+const PARA=[
+ {key:"opening",name:"開頭",icon:"🌱",desc:"介紹主角和背景，讓讀者想繼續看。",
+  mid:["記得有一次，","我最喜歡的人是","那一天早上，"],
+  high:["每當想起","有人說，","故事要從","這句話，我一直記得："]},
+ {key:"event",name:"經過",icon:"🚶",desc:"事情一步一步發生，寫清楚順序。",
+  mid:["首先，","接著，","然後，"],
+  high:["事情是這樣開始的：","沒想到，","就在這時候，"]},
+ {key:"climax",name:"高潮",icon:"⭐",desc:"最精彩、最緊張或最感動的一刻，慢慢寫。",
+  mid:["突然，","就在這時候，","我心裡想："],
+  high:["那一瞬間，","時間好像停住了，","我屏住呼吸，"]},
+ {key:"ending",name:"結尾",icon:"🌈",desc:"你的感覺和學到的事，和開頭呼應。",
+  mid:["最後，","我覺得","謝謝"],
+  high:["現在回想起來，","這件事讓我學到","從那天起，"]}
+];
+const BRANCH={
+ opening:["接下來寫事情怎麼開始","接下來介紹另一個重要的人","接下來寫你當時的心情"],
+ event:["接下來寫遇到的困難","接下來寫一個有趣的小插曲","接下來寫事情變得更緊張"],
+ climax:["接下來寫結果如何","接下來寫大家的反應","接下來寫你心裡的想法"],
+ ending:["想一想：開頭和結尾有呼應嗎？","再加一句你的希望","檢查有沒有謝謝想感謝的人"]
+};
+const GUIDE=[
+ {q:"這篇作文的主角是誰？",hints:["我自己","我的家人","我的好朋友","我的老師","一隻動物"]},
+ {q:"發生了什麼事？（或要介紹什麼？）",hints:["一件開心的事","一次挑戰","一個地方的風景","一個想像的故事","一本書的故事"]},
+ {q:"你的感覺是什麼？",hints:["很開心","很感動","有點緊張","學到很多","想再來一次"]}
+];
+const CHECKS=[
+ "每句話的最後有標點符號（。！？）",
+ "至少用了三個好詞（可以去素材相冊找）",
+ "至少加了一個形容詞，讓畫面更清楚",
+ "開頭有介紹主角或背景",
+ "結尾有寫我的感覺，或學到的事",
+ "開頭和結尾有互相呼應",
+ "讀出聲來檢查一次，有沒有不通順的地方",
+ "錯字檢查：慢慢看一遍每個字"
+];
+const GRADE={mid:{name:"中年級（三、四年級）",target:250,range:"200–300 字"},
+             high:{name:"高年級（五、六年級）",target:500,range:"400–600 字"}};
+
+/* ============ 狀態 ============ */
+const KEY="compositionCoachV1";
+let S=load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.essays)return s;}catch(e){}
+  return {grade:"mid",favorites:[],favWords:[],customTopics:[],materials:[],
+          essays:[],currentId:null,mood:"😊",tab:"status"};
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+function cur(){return S.essays.find(e=>e.id===S.currentId)||null;}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function wordCount(e){if(!e)return 0;return PARA.reduce((n,p)=>n+(e.paragraphs[p.key]||"").replace(/\s/g,"").length,0);}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2200);}
+function now(){return new Date().toLocaleString("zh-TW",{hour12:false});}
+
+/* ============ 兔子吉祥物（原創 SVG，手繪感） ============ */
+function rabbit(face){
+  const eyes = face==="think"
+    ? '<path d="M78 108 q6 -7 12 0" stroke="#4a3f35" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+      '<path d="M110 108 q6 -7 12 0" stroke="#4a3f35" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+      '<path d="M94 128 q6 5 12 0" stroke="#4a3f35" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="84" cy="106" r="5" fill="#4a3f35"/><circle cx="116" cy="106" r="5" fill="#4a3f35"/>'+
+      '<path d="M90 124 q10 10 20 0" stroke="#4a3f35" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+  const extra = face==="think"
+    ? '<text x="148" y="52" font-size="30" fill="#5b93bd" font-weight="bold">?</text>'
+    : '<path d="M150 44 l3 8 8 1 -6 6 2 8 -7 -4 -7 4 2 -8 -6 -6 8 -1 z" fill="#f7dd9a" stroke="#d9a93c" stroke-width="2"/>';
+  return '<svg viewBox="0 0 200 190" role="img" aria-label="作文小屋的兔子夥伴">'+
+   '<path d="M72 78 C58 40 60 14 72 10 C84 6 92 38 90 72" fill="#fff" stroke="#4a3f35" stroke-width="3.5" stroke-linecap="round"/>'+
+   '<path d="M74 66 C67 42 68 24 74 21 C80 18 85 40 84 62" fill="#f6c6d3"/>'+
+   '<path d="M128 78 C142 40 140 14 128 10 C116 6 108 38 110 72" fill="#fff" stroke="#4a3f35" stroke-width="3.5" stroke-linecap="round"/>'+
+   '<path d="M126 66 C133 42 132 24 126 21 C120 18 115 40 116 62" fill="#f6c6d3"/>'+
+   '<path d="M52 112 C50 82 72 66 100 66 C128 66 150 82 148 112 C146 142 126 158 100 158 C74 158 54 142 52 112 Z" fill="#fff" stroke="#4a3f35" stroke-width="3.5"/>'+
+   '<ellipse cx="66" cy="122" rx="11" ry="7" fill="#f6c6d3" opacity=".8"/>'+
+   '<ellipse cx="134" cy="122" rx="11" ry="7" fill="#f6c6d3" opacity=".8"/>'+
+   eyes+
+   '<path d="M97 116 q3 3 6 0" stroke="#e58aa5" stroke-width="3.5" fill="none" stroke-linecap="round"/>'+
+   '<path d="M100 119 v5 M100 124 l-4 5 M100 124 l4 5" stroke="#4a3f35" stroke-width="2.5" fill="none" stroke-linecap="round"/>'+
+   '<path d="M70 168 q30 -12 60 0 l4 14 q-34 10 -68 0 z" fill="#bfe3cf" stroke="#4a3f35" stroke-width="3"/>'+
+   extra+'</svg>';
+}
+
+/* ============ 面板：寫作狀態 ============ */
+function renderStatus(){
+  const e=cur(), g=GRADE[S.grade];
+  const wc=wordCount(e), pct=Math.min(100,Math.round(wc/g.target*100));
+  const doneParas=e?PARA.filter(p=>(e.paragraphs[p.key]||"").trim()).length:0;
+  const steps=e?stepOf(e):0;
+  const stepNames=["選題目","想一想","排順序","逐段寫","修一修","完成"];
+  document.getElementById("panel-status").innerHTML=
+   '<div class="card rabbit-wrap">'+rabbit(e&&steps<3?"think":"happy")+
+   '<div><span class="speech">'+(e?("我們正在寫《"+esc(e.title)+"》，寫到第 "+(doneParas+ (doneParas<4?1:0))+" 段了，加油！")
+                                 :"嗨！我是小屋的兔子夥伴。去「題目衣櫥」挑一個題目，我們一起寫吧！")+'</span></div></div>'+
+   '<div class="card"><h2>我的寫作狀態</h2>'+
+   '<label>我是幾年級？</label><div class="row">'+
+   ["mid","high"].map(k=>'<button data-action="grade" data-v="'+k+'" class="'+(S.grade===k?"primary":"")+'">'+GRADE[k].name+'</button>').join("")+
+   '</div><p class="muted">字數目標：'+g.range+'（'+(S.grade==="mid"?"句型鷹架會多一點":"修辭提示會多一點")+'）</p>'+
+   (e?('<p>目前題目：<strong>《'+esc(e.title)+'》</strong> <span class="chip cat">'+esc(e.cat)+'</span></p>'+
+       '<div class="stepper">'+stepNames.map((n,i)=>'<span class="'+(i<steps?"done":i===steps?"now":"")+'">'+(i<steps?"✓ ":"")+n+'</span>').join("")+'</div>'+
+       '<p>目前字數：<strong>'+wc+'</strong> / 約 '+g.target+' 字</p>'+
+       '<div class="progress"><div style="width:'+pct+'%"></div></div>'+
+       '<p class="muted">最後更新：'+esc(e.updated)+'</p>'+
+       '<div class="row"><button class="primary" data-action="goto" data-v="write">繼續寫 ✏️</button>'+
+       '<button data-action="goto" data-v="essays">看我的作文集</button></div>')
+     :'<p class="empty">還沒有進行中的作文。<br><button class="primary" data-action="goto" data-v="topics" style="margin-top:10px">去挑題目 👕</button></p>')+
+   '</div>'+
+   '<div class="card"><h2>今天的心情</h2><div class="row">'+
+   ["😊","🤔","😆","😴","💪"].map(m=>'<button class="mood-btn'+(S.mood===m?" sel":"")+'" data-action="mood" data-v="'+m+'">'+m+'</button>').join("")+
+   '</div></div>'+
+   '<div class="card no-print"><h2>備份我的作文</h2>'+
+   '<p class="muted">作文只存在這台裝置的瀏覽器裡，不會上傳。換裝置前，先匯出備份檔。</p>'+
+   '<div class="row"><button class="sky" data-action="export">匯出備份（JSON）</button>'+
+   '<label style="margin:0"><button class="mint" data-action="import-btn">匯入備份</button>'+
+   '<input type="file" id="import-file" accept="application/json" style="display:none"></label></div></div>';
+  const f=document.getElementById("import-file");
+  if(f)f.addEventListener("change",importData);
+}
+function stepOf(e){
+  if(e.status==="done")return 5;
+  if(e.answers.some(a=>!a.trim()))return 1;
+  if(!e.orderConfirmed)return 2;
+  if(PARA.some(p=>!(e.paragraphs[p.key]||"").trim()))return 3;
+  return 4;
+}
+
+/* ============ 面板：題目衣櫥 ============ */
+let topicFilter="全部";
+function allTopics(){return TOPICS.concat(S.customTopics);}
+function renderTopics(){
+  const cats=["全部","寫人","記事","寫景","想像","讀後感","老師家長命題"];
+  const list=allTopics().filter(t=>topicFilter==="全部"||t.cat===topicFilter);
+  document.getElementById("panel-topics").innerHTML=
+   '<div class="card"><h2>👕 題目衣櫥</h2><p class="muted">挑一個喜歡的題目，按「開始寫」就出發。星星是最愛，可以先收藏起來。</p>'+
+   '<div class="row">'+cats.map(c=>'<button class="small'+(topicFilter===c?" primary":"")+'" data-action="topic-filter" data-v="'+c+'">'+c+'</button>').join("")+'</div></div>'+
+   '<div class="grid">'+list.map(t=>{
+     const fav=S.favorites.includes(t.id);
+     const written=S.essays.some(e=>e.topicId===t.id);
+     return '<div class="topic-card"><div class="row" style="justify-content:space-between">'+
+      '<span><span class="chip cat">'+esc(t.cat)+'</span>'+
+      '<span class="chip '+(t.grade==="high"?"high":"mid")+'">'+(t.grade==="high"?"高年級":"中年級")+'</span>'+
+      (written?'<span class="chip">寫過了 ✓</span>':"")+'</span>'+
+      '<button class="fav-btn" data-action="fav-topic" data-v="'+t.id+'" aria-label="收藏">'+(fav?"⭐":"☆")+'</button></div>'+
+      '<h3>《'+esc(t.title)+'》</h3><p class="muted">'+esc(t.hint)+'</p>'+
+      '<button class="primary" data-action="start-topic" data-v="'+t.id+'">開始寫 ✏️</button></div>';
+   }).join("")+'</div>'+
+   '<div class="card"><h2>✏️ 老師或家長命題</h2>'+
+   '<p class="muted">老師或家長出了題目？寫在這裡，一樣可以開始寫。</p>'+
+   '<label for="custom-title">題目</label><input type="text" id="custom-title" placeholder="例如：我的暑假生活">'+
+   '<label for="custom-hint">提示（可以不寫）</label><input type="text" id="custom-hint" placeholder="例如：要寫三件印象最深的事">'+
+   '<div class="row" style="margin-top:12px"><button class="sun" data-action="start-custom">用這個題目開始寫</button></div></div>';
+}
+
+/* ============ 面板：素材相冊 ============ */
+let wordFilter="全部";
+function renderMaterials(){
+  const cats=["全部","形容詞","動作詞","心情詞","連接詞","開頭結尾"];
+  const list=WORDS.filter(w=>wordFilter==="全部"||w.cat===wordFilter);
+  document.getElementById("panel-materials").innerHTML=
+   '<div class="card"><h2>📷 素材相冊</h2><p class="muted">好詞好句卡共 '+WORDS.length+' 張。寫作時點「放進作文」，詞語會加到你正在寫的那一段最後。星星可以收藏最愛。</p>'+
+   '<div class="row">'+cats.map(c=>'<button class="small'+(wordFilter===c?" primary":"")+'" data-action="word-filter" data-v="'+c+'">'+c+'</button>').join("")+'</div></div>'+
+   '<div class="grid">'+list.map(w=>{
+     const fav=S.favWords.includes(w.id);
+     return '<div class="word-card"><div class="row" style="justify-content:space-between">'+
+      '<span class="chip cat">'+w.cat+'</span>'+
+      '<button class="fav-btn" data-action="fav-word" data-v="'+w.id+'" aria-label="收藏">'+(fav?"⭐":"☆")+'</button></div>'+
+      '<div class="word">'+esc(w.word)+'</div><div class="ex">'+esc(w.ex)+'</div>'+
+      '<button class="small mint" data-action="use-word" data-v="'+esc(w.word)+'" style="margin-top:8px">放進作文</button></div>';
+   }).join("")+'</div>'+
+   '<div class="card"><h2>🌱 我的生活素材</h2>'+
+   '<p class="muted">觀察到的事、聽到的話、想記住的畫面，先記在這裡，寫作文時翻出來用。</p>'+
+   '<label for="mat-input">新素材</label><input type="text" id="mat-input" placeholder="例如：阿嬤煮的湯有薑的香味">'+
+   '<div class="row" style="margin-top:12px"><button class="primary" data-action="add-material">加入素材相冊</button></div>'+
+   (S.materials.length?'<div style="margin-top:14px">'+S.materials.map((m,i)=>
+     '<div class="check-item"><span style="flex:1">'+esc(m)+'</span>'+
+     '<button class="small" data-action="use-word" data-v="'+esc(m)+'">放進作文</button>'+
+     '<button class="small" data-action="del-material" data-v="'+i+'">刪除</button></div>').join("")+'</div>'
+    :'<p class="empty">還沒有素材，先記下今天看到的一件小事吧。</p>')+
+   '</div>';
+}
+
+/* ============ 面板：段落場景（引導流程） ============ */
+let activePara="opening", branchFor=null;
+function renderWrite(){
+  const el=document.getElementById("panel-write"), e=cur();
+  if(!e){el.innerHTML='<div class="card empty"><div class="rabbit-wrap">'+rabbit("think")+'</div>'+
+    '<p>還沒有選題目喔。先去題目衣櫥挑一個吧！</p>'+
+    '<button class="primary" data-action="goto" data-v="topics">去挑題目 👕</button></div>';return;}
+  const step=stepOf(e), g=GRADE[S.grade];
+  let h='<div class="card"><h2>✏️ 《'+esc(e.title)+'》</h2>'+
+    '<div class="stepper">'+["選題目","想一想","排順序","逐段寫","修一修","完成"].map((n,i)=>
+      '<span class="'+(i<step?"done":i===step?"now":"")+'">'+(i<step?"✓ ":"")+n+'</span>').join("")+'</div>'+
+    '<p class="muted">字數 '+wordCount(e)+' / 約 '+g.target+' 字（'+g.range+'）</p></div>';
+
+  /* 想一想 */
+  h+='<div class="card"><div class="rabbit-wrap">'+rabbit("think")+
+     '<div><span class="speech">先想一想，回答三個問題，作文就有方向了！</span></div></div>'+
+     '<h2>💭 想一想</h2>'+GUIDE.map((q,i)=>
+      '<label>'+(i+1)+'. '+q.q+'</label>'+
+      '<div class="scaffold">'+q.hints.map(x=>'<button data-action="guide-hint" data-i="'+i+'" data-v="'+esc(x)+'">'+esc(x)+'</button>').join("")+'</div>'+
+      '<input type="text" class="guide-input" data-i="'+i+'" value="'+esc(e.answers[i])+'" placeholder="點上面的提示，或自己打字">'
+     ).join("")+'</div>';
+
+  /* 排順序 */
+  h+='<div class="card"><h2>🧩 排順序</h2><p class="muted">作文的段落順序可以調整。用上下按鈕排成你想要的順序，再按「順序排好了」。</p>'+
+    e.order.map((k,i)=>{const p=PARA.find(x=>x.key===k);
+      return '<div class="check-item"><span style="flex:1"><strong>'+(i+1)+'. '+p.icon+' '+p.name+'</strong> — '+p.desc+'</span>'+
+      '<button class="small" data-action="move" data-i="'+i+'" data-v="-1" '+(i===0?"disabled":"")+'>↑</button>'+
+      '<button class="small" data-action="move" data-i="'+i+'" data-v="1" '+(i===e.order.length-1?"disabled":"")+'>↓</button></div>';
+    }).join("")+
+    '<div class="row" style="margin-top:12px"><button class="'+(e.orderConfirmed?"mint":"primary")+'" data-action="confirm-order">'+
+    (e.orderConfirmed?"順序排好了 ✓（可以再改）":"順序排好了，開始寫")+'</button></div></div>';
+
+  /* 逐段寫 */
+  h+='<h2 style="margin:18px 4px 0">🏠 段落場景</h2>';
+  e.order.forEach(k=>{
+    const p=PARA.find(x=>x.key===k), txt=e.paragraphs[k]||"", done=!!txt.trim();
+    const scaffolds=S.grade==="mid"?p.mid:p.high;
+    h+='<div class="card para-card'+(done?" done":"")+'"><h2>'+p.icon+' '+p.name+(done?" ✓":"")+'</h2>'+
+     '<p class="muted">'+p.desc+'</p>'+
+     '<p class="muted">'+(S.grade==="mid"?"句型開頭（點了會加進去，再接著寫）：":"修辭提示（點了會加進去，再接著寫）：")+'</p>'+
+     '<div class="scaffold">'+scaffolds.map(s=>'<button data-action="scaffold" data-p="'+k+'" data-v="'+esc(s)+'">'+esc(s)+'…</button>').join("")+
+     '<button class="sky" data-action="goto" data-v="materials">去素材相冊找好詞 📷</button></div>'+
+     '<textarea class="para-input" data-p="'+k+'" placeholder="在這裡寫'+p.name+'……">'+esc(txt)+'</textarea>'+
+     '<p class="muted">這一段 '+txt.replace(/\s/g,"").length+' 字</p>'+
+     '<div class="row"><button class="primary" data-action="para-done" data-p="'+k+'">這一段寫好了 ✓</button></div>';
+    if(branchFor===k){
+      h+='<div class="card branch"><h3>🐰 接下來，你想怎麼寫？</h3><div class="row">'+
+        BRANCH[k].map(b=>'<button data-action="branch" data-p="'+k+'" data-v="'+esc(b)+'">'+esc(b)+'</button>').join("")+
+        '</div></div>';
+    }
+    if(e.branchNote[k])h+='<p class="muted">你的選擇：'+esc(e.branchNote[k])+'</p>';
+    h+='</div>';
+  });
+
+  /* 修一修 */
+  const allWritten=PARA.every(p=>(e.paragraphs[p.key]||"").trim());
+  h+='<div class="card"><h2>🔍 修一修</h2><p class="muted">四段都寫完後，一項一項檢查，檢查完打勾。</p>'+
+    CHECKS.map((c,i)=>'<div class="check-item"><input type="checkbox" class="check-input" data-i="'+i+'" '+(e.checks[i]?"checked":"")+'>'+
+      '<span>'+c+'</span></div>').join("")+
+    '<div class="row" style="margin-top:14px"><button class="primary" data-action="finish" '+(allWritten?"":"disabled")+'>完成作文 🎉</button>'+
+    (allWritten?"":'<span class="muted">四段都寫完才能完成喔</span>')+'</div></div>';
+
+  if(e.status==="done")h+=doneCard(e);
+  el.innerHTML=h;
+  el.querySelectorAll(".guide-input").forEach(inp=>inp.addEventListener("input",()=>{
+    e.answers[+inp.dataset.i]=inp.value;touch(e);}));
+  el.querySelectorAll(".para-input").forEach(inp=>inp.addEventListener("input",()=>{
+    e.paragraphs[inp.dataset.p]=inp.value;activePara=inp.dataset.p;touch(e);}));
+  el.querySelectorAll(".check-input").forEach(inp=>inp.addEventListener("change",()=>{
+    e.checks[+inp.dataset.i]=inp.checked;touch(e);}));
+}
+function touch(e){e.updated=now();save();}
+function assemble(e){
+  return "《"+e.title+"》\n\n"+e.order.map(k=>(e.paragraphs[k]||"").trim()).filter(Boolean).join("\n\n");
+}
+function badges(e){
+  const wc=wordCount(e),g=GRADE[S.grade],b=["完成一篇作文 🏅"];
+  if(wc>=g.target)b.push("字數達標 🎯");
+  if(CHECKS.every((_,i)=>e.checks[i]))b.push("檢查小達人 🔍");
+  if(S.essays.filter(x=>x.status==="done").length>=3)b.push("小小作家 📚");
+  return b;
+}
+function doneCard(e){
+  return '<div class="card"><div class="rabbit-wrap">'+rabbit("happy")+
+   '<div><span class="speech">太棒了！這是你自己寫完的作文！</span></div></div>'+
+   '<h2>🎉 完成！共 '+wordCount(e)+' 字</h2>'+
+   '<div>'+badges(e).map(b=>'<span class="badge">'+b+'</span>').join("")+'</div>'+
+   '<div class="fulltext" style="margin-top:12px">'+esc(assemble(e))+'</div>'+
+   '<div class="row no-print" style="margin-top:12px">'+
+   '<button class="sky" data-action="copy" data-v="'+e.id+'">複製全文</button>'+
+   '<button class="mint" data-action="print" data-v="'+e.id+'">列印</button>'+
+   '<button data-action="goto" data-v="topics">再寫一篇</button></div></div>';
+}
+
+/* ============ 面板：我的作文集 ============ */
+let viewId=null;
+function renderEssays(){
+  const el=document.getElementById("panel-essays");
+  if(!S.essays.length){el.innerHTML='<div class="card empty"><div class="rabbit-wrap">'+rabbit("happy")+'</div>'+
+    '<p>作文集還是空的。寫完第一篇，就會收藏在這裡。</p>'+
+    '<button class="primary" data-action="goto" data-v="topics">去挑題目 👕</button></div>';return;}
+  const doing=S.essays.filter(e=>e.status!=="done"), done=S.essays.filter(e=>e.status==="done");
+  const card=e=>'<div class="essay-card"><span class="chip cat">'+esc(e.cat)+'</span>'+
+    '<span class="chip">'+(e.status==="done"?"已完成 🎉":"進行中 ✏️")+'</span>'+
+    '<h3>《'+esc(e.title)+'》</h3>'+
+    '<p class="muted">'+wordCount(e)+' 字 · 更新：'+esc(e.updated)+'</p>'+
+    '<div class="row"><button class="small primary" data-action="open-essay" data-v="'+e.id+'">'+(e.status==="done"?"看全文":"繼續寫")+'</button>'+
+    '<button class="small" data-action="copy" data-v="'+e.id+'">複製</button>'+
+    '<button class="small" data-action="print" data-v="'+e.id+'">列印</button>'+
+    '<button class="small" data-action="del-essay" data-v="'+e.id+'">刪除</button></div></div>';
+  let h='<div class="card"><h2>📚 我的作文集</h2><p class="muted">進行中 '+doing.length+' 篇 · 已完成 '+done.length+' 篇</p></div>';
+  if(doing.length)h+='<h3 style="margin:14px 4px 6px">進行中</h3><div class="grid">'+doing.map(card).join("")+'</div>';
+  if(done.length)h+='<h3 style="margin:14px 4px 6px">已完成</h3><div class="grid">'+done.map(card).join("")+'</div>';
+  const v=S.essays.find(e=>e.id===viewId);
+  if(v)h+=doneCard(v);
+  el.innerHTML=h;
+}
+
+/* ============ 動作 ============ */
+function showTab(tab){
+  S.tab=tab;save();
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.getElementById("panel-"+tab).classList.add("active");
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  ({status:renderStatus,topics:renderTopics,materials:renderMaterials,write:renderWrite,essays:renderEssays})[tab]();
+  window.scrollTo(0,0);
+}
+function startEssay(topic){
+  const e={id:"e"+Date.now(),topicId:topic.id,title:topic.title,cat:topic.cat,
+    answers:["","",""],order:PARA.map(p=>p.key),orderConfirmed:false,
+    paragraphs:{opening:"",event:"",climax:"",ending:""},branchNote:{},
+    checks:{},status:"doing",created:now(),updated:now()};
+  S.essays.unshift(e);S.currentId=e.id;branchFor=null;activePara="opening";save();
+  toast("開始寫《"+topic.title+"》");showTab("write");
+}
+function importData(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const s=JSON.parse(r.result);
+    if(!s||!Array.isArray(s.essays))throw new Error("bad");
+    S=Object.assign(load(),s);save();toast("匯入成功 🎉");showTab("status");
+  }catch(e){toast("這個檔案看不懂，匯入失敗");}};
+  r.readAsText(f);
+}
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-action],[data-tab]");if(!b)return;
+  if(b.dataset.tab){showTab(b.dataset.tab);return;}
+  const a=b.dataset.action,v=b.dataset.v,e=cur();
+  if(a==="goto")showTab(v);
+  else if(a==="grade"){S.grade=v;save();renderStatus();}
+  else if(a==="mood"){S.mood=v;save();renderStatus();}
+  else if(a==="topic-filter"){topicFilter=v;renderTopics();}
+  else if(a==="word-filter"){wordFilter=v;renderMaterials();}
+  else if(a==="fav-topic"){const i=S.favorites.indexOf(v);
+    i>=0?S.favorites.splice(i,1):S.favorites.push(v);save();renderTopics();}
+  else if(a==="fav-word"){const i=S.favWords.indexOf(v);
+    i>=0?S.favWords.splice(i,1):S.favWords.push(v);save();renderMaterials();}
+  else if(a==="start-topic"){const t=allTopics().find(x=>x.id===v);if(t)startEssay(t);}
+  else if(a==="start-custom"){
+    const title=document.getElementById("custom-title").value.trim();
+    const hint=document.getElementById("custom-hint").value.trim();
+    if(!title){toast("先寫下題目喔");return;}
+    const t={id:"c"+Date.now(),title:title,cat:"老師家長命題",grade:S.grade,
+             hint:hint||"老師或家長出的題目，慢慢想、慢慢寫。"};
+    S.customTopics.unshift(t);save();startEssay(t);}
+  else if(a==="add-material"){
+    const inp=document.getElementById("mat-input"),m=inp.value.trim();
+    if(!m){toast("先寫下素材喔");return;}
+    S.materials.unshift(m);save();renderMaterials();toast("素材加入相冊了 📷");}
+  else if(a==="del-material"){S.materials.splice(+v,1);save();renderMaterials();}
+  else if(a==="use-word"){
+    if(!e){toast("先選一個題目開始寫，才能放進作文");return;}
+    const p=activePara||"opening";
+    e.paragraphs[p]=(e.paragraphs[p]||"")+v;touch(e);
+    toast("已放進「"+PARA.find(x=>x.key===p).name+"」段");showTab("write");}
+  else if(a==="guide-hint"&&e){
+    const i=+b.dataset.i;
+    e.answers[i]=e.answers[i]?e.answers[i]+"、"+v:v;touch(e);renderWrite();}
+  else if(a==="move"&&e){
+    const i=+b.dataset.i,j=i+ +v;
+    [e.order[i],e.order[j]]=[e.order[j],e.order[i]];touch(e);renderWrite();}
+  else if(a==="confirm-order"&&e){e.orderConfirmed=true;touch(e);renderWrite();
+    toast("順序排好了，開始逐段寫 ✏️");}
+  else if(a==="scaffold"&&e){
+    const p=b.dataset.p;activePara=p;
+    e.paragraphs[p]=(e.paragraphs[p]||"")+v;touch(e);renderWrite();
+    const ta=document.querySelector('.para-input[data-p="'+p+'"]');
+    if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);}}
+  else if(a==="para-done"&&e){
+    const p=b.dataset.p;
+    if(!(e.paragraphs[p]||"").trim()){toast("這一段還沒寫喔");return;}
+    branchFor=p;touch(e);renderWrite();}
+  else if(a==="branch"&&e){
+    e.branchNote[b.dataset.p]=v;branchFor=null;touch(e);renderWrite();
+    toast("好選擇，照這個方向寫下去！");}
+  else if(a==="finish"&&e){
+    e.status="done";touch(e);renderWrite();toast("作文完成了 🎉");}
+  else if(a==="open-essay"){
+    const t=S.essays.find(x=>x.id===v);if(!t)return;
+    S.currentId=t.id;save();
+    if(t.status==="done"){viewId=t.id;renderEssays();}
+    else{viewId=null;showTab("write");}}
+  else if(a==="del-essay"){
+    if(!confirm("確定要刪除這篇作文嗎？刪掉就找不回來了。"))return;
+    S.essays=S.essays.filter(x=>x.id!==v);
+    if(S.currentId===v)S.currentId=S.essays.length?S.essays[0].id:null;
+    if(viewId===v)viewId=null;
+    save();renderEssays();toast("已刪除");}
+  else if(a==="copy"){
+    const t=S.essays.find(x=>x.id===v);if(!t)return;
+    const text=assemble(t);
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(()=>toast("全文複製好了 📋"),()=>toast("複製失敗，請手動選取"));
+    else toast("這個瀏覽器不支援複製，請手動選取");}
+  else if(a==="print"){
+    const t=S.essays.find(x=>x.id===v);if(!t)return;
+    document.getElementById("print-area").innerHTML=
+      '<div class="fulltext">'+esc(assemble(t))+'</div>';
+    window.print();}
+  else if(a==="export"){
+    const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+    const aEl=document.createElement("a");
+    aEl.href=URL.createObjectURL(blob);aEl.download="作文小屋備份.json";
+    aEl.click();URL.revokeObjectURL(aEl.href);toast("備份下載好了 💾");}
+  else if(a==="import-btn"){
+    const f=document.getElementById("import-file");if(f)f.click();}
+});
+showTab(S.tab||"status");
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
