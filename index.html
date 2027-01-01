@@ -409,6 +409,21 @@ function essayIdiomUsed(e){
   const hit=IDIOMS.find(w=>all.includes(w.word));
   return hit?hit.word:null;
 }
+/* 換成語：移除全篇含該成語的整句（插入時是整句套框），回傳刪掉句數 */
+function removeIdiomSentences(e,idiom){
+  let removed=0;
+  Object.keys(e.paragraphs).forEach(k=>{
+    const text=e.paragraphs[k]||"";
+    if(!text.includes(idiom))return;
+    const sentences=text.match(/[^。！？!?…]+[。！？!?…]*[」』]?/g)||[text];
+    const kept=sentences.filter(sent=>{
+      if(sent.includes(idiom)){removed++;return false;}
+      return true;
+    });
+    e.paragraphs[k]=kept.join("").trim();
+  });
+  return removed;
+}
 function renderMaterials(){
   const usedIdiom=essayIdiomUsed(cur());
   const cats=["全部","描寫心情","描寫景色","描寫人物","努力學習","友情親情","時間季節"];
@@ -416,7 +431,7 @@ function renderMaterials(){
   const legacy=OLD_WORDS.filter(w=>S.favWords.includes(w.id));
   document.getElementById("panel-materials").innerHTML=
    '<div class="card"><h2>🎴 成語卡片</h2><p class="muted">成語卡共 '+IDIOMS.length+' 張，每張有白話意思和例句。寫作時點「放進作文」，會把成語套成一句完整的話，加到你正在寫的那一段最後，意思不會塞進作文。一篇作文最多用一個成語，挑最喜歡的那個。星星可以收藏最愛，點 🔊 可以聽成語和例句的發音。</p>'+
-   (usedIdiom?'<div class="idiom-status on">✅ 這篇作文已選用成語：'+esc(usedIdiom)+'（一篇最多一個）</div>'
+   (usedIdiom?'<div class="idiom-status on">✅ 這篇作文已選用成語：'+esc(usedIdiom)+'（一篇最多一個） <button class="small" data-action="remove-idiom">🔄 換一個成語</button></div>'
              :'<div class="idiom-status">還沒有選成語，挑一個放進作文吧🐰</div>')+
    '<div class="row" style="margin-bottom:10px"><button class="small'+(twVoice?' primary':'')+'" data-action="tw-voice" aria-pressed="'+twVoice+'">🇹🇼 台灣女聲'+(twVoice?'：開':'：關')+'</button><span class="muted">第一次點 🔊 會連到魯肉飯 TTS 下載約 3.3 MB，文字在這台裝置合成、不上傳；不想連外可關閉，改用裝置語音。</span></div>'+
    '<div class="row">'+cats.map(c=>'<button class="small'+(wordFilter===c?" primary":"")+'" data-action="word-filter" data-v="'+c+'">'+c+'</button>').join("")+'</div></div>'+
@@ -429,7 +444,7 @@ function renderMaterials(){
       '<div class="word-line"><span class="word">'+esc(w.word)+'</span>'+speakBtn(w.word,"唸成語 "+w.word)+'</div>'+
       '<div class="meaning"><b>意思：</b>'+esc(w.meaning)+'</div>'+
       '<div class="ex-line"><div class="ex"><b>例句：</b>'+esc(w.ex)+'</div>'+speakBtn(w.ex,"唸例句")+'</div>'+
-      (sel?'<button class="small" disabled style="margin-top:8px">✅ 已選用</button>'
+      (sel?'<button class="small" data-action="remove-idiom" style="margin-top:8px">✅ 已選用 · 🔄 換一個</button>'
           :'<button class="small mint" data-action="use-word" data-v="'+esc(w.word)+'" data-idiom="'+w.id+'" style="margin-top:8px">放進作文</button>')+'</div>';
    }).join("")+'</div>'+
    (legacy.length?'<div class="card"><h2>⭐ 以前收藏的好詞</h2>'+
@@ -1180,11 +1195,19 @@ document.addEventListener("click",ev=>{
     if(!m){toast("先寫下素材喔");return;}
     S.materials.unshift(m);save();renderMaterials();toast("生活素材記好了 🌱");}
   else if(a==="del-material"){S.materials.splice(+v,1);save();renderMaterials();}
+  else if(a==="remove-idiom"){
+    if(!e)return;
+    const used=essayIdiomUsed(e);
+    if(!used)return;
+    if(!confirm("要拿掉「"+used+"」那一句，換一個成語嗎？"))return;
+    const n=removeIdiomSentences(e,used);
+    touch(e);renderMaterials();
+    toast("已拿掉「"+used+"」"+(n>1?"（共 "+n+" 句）":"")+"，挑一個新成語吧🐰");}
   else if(a==="use-word"){
     if(!e){toast("先選一個題目開始寫，才能放進作文");return;}
     const p=activePara||"opening";
     const idiom=b.dataset.idiom?IDIOMS.find(w=>w.id===b.dataset.idiom):null;
-    if(idiom&&essayIdiomUsed(e)){toast("一篇作文用一個成語就好囉，先把舊的刪掉再換新的🐰");return;}
+    if(idiom&&essayIdiomUsed(e)){toast("一篇作文用一個成語就好囉，先按「🔄 換一個成語」拿掉舊的🐰");return;}
     if(idiom)e.paragraphs[p]=appendSentence(e.paragraphs[p],idiomSentence(idiom));
     else e.paragraphs[p]=(e.paragraphs[p]||"")+v; /* 舊收藏好詞與生活素材維持原樣 */
     touch(e);
@@ -1283,7 +1306,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v15";
+const APP_VERSION="v16";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;

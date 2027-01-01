@@ -1,5 +1,5 @@
 /* 作文小屋 service worker v4：index 線上優先，離線才用快取；改版遞增版本號 */
-const VERSION = "v15";
+const VERSION = "v16";
 const CACHE = "composition-coach-" + VERSION;
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg", "./data.js"];
 
