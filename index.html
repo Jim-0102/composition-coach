@@ -71,6 +71,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);
 nav.tabs button{flex:1;border:none;background:none;border-radius:0;
   min-height:68px;font-size:.92rem;padding:6px 2px;color:var(--muted)}
 nav.tabs button .ico{display:block;font-size:1.45rem;line-height:1.2}
+nav.tabs button .ico img{width:30px;height:30px;vertical-align:middle}
 nav.tabs button.active{color:var(--ink);font-weight:700;background:var(--pink)}
 .rabbit-wrap{text-align:center}
 .rabbit-wrap svg{width:170px;height:auto}
@@ -131,7 +132,7 @@ nav.tabs button.active{color:var(--ink);font-weight:700;background:var(--pink)}
   <div id="print-area"></div>
 </main>
 <nav class="tabs" id="tabs">
-  <button data-tab="status"><span class="ico">🐰</span>寫作狀態</button>
+  <button data-tab="status"><span class="ico"><img src="icons/icon.svg" alt=""></span>寫作狀態</button>
   <button data-tab="topics"><span class="ico">👕</span>題目衣櫥</button>
   <button data-tab="materials"><span class="ico">🎴</span>成語卡片</button>
   <button data-tab="write"><span class="ico">✏️</span>段落場景</button>
@@ -164,44 +165,57 @@ function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t
   setTimeout(()=>t.classList.remove("show"),2200);}
 function now(){return new Date().toLocaleString("zh-TW",{hour12:false});}
 
-/* ============ 兔子吉祥物（原創 SVG，手繪感） ============ */
+/* ============ 兔子吉祥物（原創 SVG，粗描邊彩色版） ============ */
 function rabbit(face){
+  const ink="#3a2e28", cream="#fff8ee", pink="#f7a8bc", deepPink="#e58aa5";
   const eyes = face==="think"
-    ? '<path d="M70 112 q7 -8 14 0" stroke="#4a3f35" stroke-width="4.5" fill="none" stroke-linecap="round"/>'+
-      '<path d="M116 112 q7 -8 14 0" stroke="#4a3f35" stroke-width="4.5" fill="none" stroke-linecap="round"/>'+
-      '<ellipse cx="100" cy="136" rx="5" ry="6" fill="none" stroke="#4a3f35" stroke-width="3.5"/>'
-    : '<ellipse cx="77" cy="110" rx="7" ry="10" fill="#4a3f35"/>'+
-      '<ellipse cx="123" cy="110" rx="7" ry="10" fill="#4a3f35"/>'+
-      '<circle cx="79.5" cy="106" r="2.6" fill="#fff"/><circle cx="125.5" cy="106" r="2.6" fill="#fff"/>'+
-      '<path d="M88 132 q12 12 24 0" stroke="#4a3f35" stroke-width="4" fill="none" stroke-linecap="round"/>'+
-      '<path d="M95 140 h10 v7 q-5 3 -10 0 z" fill="#fff" stroke="#4a3f35" stroke-width="2.5"/>';
+    ? '<path d="M82 102 q8 -9 16 0" stroke="'+ink+'" stroke-width="6" fill="none" stroke-linecap="round"/>'+
+      '<path d="M142 102 q8 -9 16 0" stroke="'+ink+'" stroke-width="6" fill="none" stroke-linecap="round"/>'+
+      '<ellipse cx="120" cy="128" rx="6" ry="7" fill="none" stroke="'+ink+'" stroke-width="4.5"/>'
+    : '<circle cx="90" cy="100" r="8" fill="'+ink+'"/>'+
+      '<circle cx="150" cy="100" r="8" fill="'+ink+'"/>'+
+      '<circle cx="93" cy="96" r="2.8" fill="#fff"/><circle cx="153" cy="96" r="2.8" fill="#fff"/>'+
+      '<path d="M106 124 q14 13 28 0" stroke="'+ink+'" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+      '<path d="M114 133 h12 v9 q-6 4 -12 0 z" fill="#fff" stroke="'+ink+'" stroke-width="3.5" stroke-linejoin="round"/>';
   const extra = face==="think"
-    ? '<text x="158" y="58" font-size="34" fill="#5b93bd" font-weight="bold">?</text>'+
-      '<circle cx="150" cy="76" r="4" fill="#bcdcf2"/><circle cx="141" cy="88" r="3" fill="#bcdcf2"/>'
-    : '<path d="M162 40 l3.5 9 9 1 -6.5 6.5 2 9 -8 -4.5 -8 4.5 2 -9 -6.5 -6.5 9 -1 z" fill="#f7dd9a" stroke="#d9a93c" stroke-width="2"/>'+
-      '<path d="M34 58 q4 -6 8 0 q4 -6 8 0 q-4 7 -8 9 q-4 -2 -8 -9" fill="#f6c6d3"/>';
-  return '<svg viewBox="0 0 200 200" role="img" aria-label="作文小屋的兔子夥伴">'+
+    ? '<text x="196" y="52" font-size="40" fill="#5b93bd" font-weight="bold">?</text>'+
+      '<circle cx="188" cy="72" r="5" fill="#bcdcf2"/><circle cx="178" cy="86" r="3.5" fill="#bcdcf2"/>'
+    : '<path d="M204 30 l4 10 10 1.5 -7.5 7 2 10.5 -9 -5 -9 5 2 -10.5 -7.5 -7 10 -1.5 z" fill="#f7dd9a" stroke="#d9a93c" stroke-width="3" stroke-linejoin="round"/>'+
+      '<path d="M28 66 q5 -8 10 0 q5 -8 10 0 q-5 9 -10 11 q-5 -2 -10 -11" fill="#f6c6d3" stroke="'+deepPink+'" stroke-width="2.5" stroke-linejoin="round"/>';
+  return '<svg viewBox="0 0 240 240" role="img" aria-label="作文小屋的兔子夥伴，抱著紅蘿蔔">'+
    /* 左耳直立 */
-   '<path d="M66 84 C50 44 50 14 63 9 C76 4 88 40 86 78" fill="#fff" stroke="#4a3f35" stroke-width="3.5" stroke-linecap="round"/>'+
-   '<path d="M68 72 C60 44 60 24 66 20 C72 16 79 42 78 66" fill="#f9d3de"/>'+
+   '<path d="M78 78 C62 44 62 16 76 10 C92 3 106 36 104 72" fill="'+cream+'" stroke="'+ink+'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'+
+   '<path d="M81 66 C72 42 72 24 78 20 C86 15 94 40 93 62" fill="'+pink+'"/>'+
    /* 右耳垂下來 */
-   '<path d="M122 76 C146 58 168 66 166 84 C164 102 138 104 124 92" fill="#fff" stroke="#4a3f35" stroke-width="3.5" stroke-linecap="round"/>'+
-   '<path d="M130 82 C146 72 158 76 157 85 C156 94 140 95 131 89" fill="#f9d3de"/>'+
-   /* 蝴蝶結 */
-   '<g stroke="#4a3f35" stroke-width="2.5"><path d="M112 66 L92 54 q-8 10 0 20 z" fill="#f6c6d3"/>'+
-   '<path d="M116 66 L136 54 q8 10 0 20 z" fill="#f6c6d3"/>'+
-   '<circle cx="114" cy="66" r="6.5" fill="#e58aa5"/></g>'+
-   /* 圓臉 */
-   '<path d="M44 118 C42 84 68 64 100 64 C132 64 158 84 156 118 C154 150 130 168 100 168 C70 168 46 150 44 118 Z" fill="#fff" stroke="#4a3f35" stroke-width="3.5"/>'+
-   '<ellipse cx="60" cy="130" rx="13" ry="8.5" fill="#f6a8bf" opacity=".75"/>'+
-   '<ellipse cx="140" cy="130" rx="13" ry="8.5" fill="#f6a8bf" opacity=".75"/>'+
-   '<path d="M55 126 l7 3 M56 133 l7 1 M145 126 l-7 3 M144 133 l-7 1" stroke="#e58aa5" stroke-width="2.5" stroke-linecap="round"/>'+
+   '<path d="M146 66 C176 46 204 56 202 78 C200 100 168 104 150 88" fill="'+cream+'" stroke="'+ink+'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'+
+   '<path d="M156 72 C176 60 192 65 191 77 C190 89 170 90 159 82" fill="'+pink+'"/>'+
+   /* 坐姿身體 */
+   '<ellipse cx="120" cy="182" rx="60" ry="44" fill="'+cream+'" stroke="'+ink+'" stroke-width="6"/>'+
+   '<ellipse cx="120" cy="190" rx="34" ry="28" fill="#ffeef2"/>'+
+   /* 圓頭 */
+   '<ellipse cx="120" cy="106" rx="64" ry="54" fill="'+cream+'" stroke="'+ink+'" stroke-width="6"/>'+
+   '<ellipse cx="72" cy="120" rx="14" ry="9" fill="'+pink+'" opacity=".8"/>'+
+   '<ellipse cx="168" cy="120" rx="14" ry="9" fill="'+pink+'" opacity=".8"/>'+
    eyes+
-   '<path d="M96 121 q4 4 8 0 q-1 6 -4 6 q-3 0 -4 -6" fill="#f6a8bf" stroke="#e58aa5" stroke-width="2"/>'+
-   /* 小身體與爪子 */
-   '<path d="M72 184 q28 -16 56 0 l3 12 q-31 8 -62 0 z" fill="#d9cdf0" stroke="#4a3f35" stroke-width="3"/>'+
-   '<ellipse cx="76" cy="182" rx="10" ry="7" fill="#fff" stroke="#4a3f35" stroke-width="3"/>'+
-   '<ellipse cx="124" cy="182" rx="10" ry="7" fill="#fff" stroke="#4a3f35" stroke-width="3"/>'+
+   '<path d="M114 113 q6 6 12 0 q-2 8 -6 8 q-4 0 -6 -8" fill="'+pink+'" stroke="'+deepPink+'" stroke-width="3" stroke-linejoin="round"/>'+
+   /* 腳掌與肉球（蘿蔔兩側） */
+   '<g transform="rotate(-14 66 208)"><ellipse cx="66" cy="208" rx="30" ry="19" fill="'+cream+'" stroke="'+ink+'" stroke-width="6"/>'+
+   '<ellipse cx="66" cy="211" rx="13" ry="9" fill="'+pink+'"/>'+
+   '<circle cx="48" cy="198" r="5" fill="'+pink+'"/><circle cx="64" cy="194" r="5.5" fill="'+pink+'"/><circle cx="80" cy="198" r="5" fill="'+pink+'"/></g>'+
+   '<g transform="rotate(14 174 208)"><ellipse cx="174" cy="208" rx="30" ry="19" fill="'+cream+'" stroke="'+ink+'" stroke-width="6"/>'+
+   '<ellipse cx="174" cy="211" rx="13" ry="9" fill="'+pink+'"/>'+
+   '<circle cx="156" cy="198" r="5" fill="'+pink+'"/><circle cx="172" cy="194" r="5.5" fill="'+pink+'"/><circle cx="188" cy="198" r="5" fill="'+pink+'"/></g>'+
+   /* 大紅蘿蔔（斜抱） */
+   '<path d="M172 142 C154 126 124 134 106 152 C92 167 84 196 88 214 C90 222 98 222 106 214 C130 194 156 168 172 152 C176 147 176 145 172 142 Z" fill="#f58a3c" stroke="'+ink+'" stroke-width="6" stroke-linejoin="round"/>'+
+   '<path d="M132 150 q10 4 20 2 M116 172 q10 4 19 1 M104 192 q8 3 15 0" stroke="#d96f26" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+   /* 蘿蔔葉 */
+   '<path d="M168 144 C166 126 176 112 190 108 C192 122 184 138 174 146 Z" fill="#6fbf73" stroke="'+ink+'" stroke-width="5" stroke-linejoin="round"/>'+
+   '<path d="M174 146 C184 132 200 126 212 132 C206 146 192 154 178 152 Z" fill="#8fd18b" stroke="'+ink+'" stroke-width="5" stroke-linejoin="round"/>'+
+   '<path d="M162 142 C154 128 156 114 166 106 C174 117 172 134 166 144 Z" fill="#57a85e" stroke="'+ink+'" stroke-width="5" stroke-linejoin="round"/>'+
+   /* 抱著蘿蔔的爪子 */
+   '<ellipse cx="104" cy="160" rx="17" ry="12" transform="rotate(-32 104 160)" fill="'+cream+'" stroke="'+ink+'" stroke-width="5.5"/>'+
+   '<ellipse cx="146" cy="178" rx="17" ry="12" transform="rotate(-32 146 178)" fill="'+cream+'" stroke="'+ink+'" stroke-width="5.5"/>'+
+   '<path d="M98 154 l6 7 M108 150 l5 8 M140 172 l6 7 M150 168 l5 8" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>'+
    extra+'</svg>';
 }
 
@@ -1250,7 +1264,7 @@ document.addEventListener("click",ev=>{
 });
 showTab(S.tab||"status");
 /* 版本號與 sw.js 一致，改版時兩邊一起遞增 */
-const APP_VERSION="v12";
+const APP_VERSION="v13";
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   /* 新 SW 接管時自動 reload 一次拿到新版，sessionStorage 防無限 reload */
   let reloading=false;
